@@ -396,7 +396,7 @@ final class RentScoutDigestTest extends TestCase
             description: 'Logement intermédiaire (LLI).',
             fields: ['financement' => 'LLI'],
             // Inside the temp root's criteria: the command re-SCORES a queued row under today's
-            // criteria, and a row they reject is left waiting for `reclassify`, never announced.
+            // criteria, and a row they reject is recorded REJECT and leaves the queue, never announced.
             commune: 'Sartrouville',
             postcode: '78500',
             rentCc: 1450,
@@ -417,6 +417,71 @@ final class RentScoutDigestTest extends TestCase
 
         $second = $this->scout($root, ['digest']);
         self::assertStringContainsString('aucune annonce', mb_strtolower($second['out']), 'drained once');
+    }
+
+    /**
+     * A QUEUED MATCH TODAY'S RULES REJECT IS RECORDED REJECT AND LEAVES THE QUEUE (developer ruling
+     * 2026-11-30, the car drain's twin). Left waiting it was warned about on every drain for ever:
+     * `reclassify` re-reads UNKNOWN tenures only, so nothing could clear a LIBRE row. Measured on the
+     * live store: one row, a SeLoger « Collocation » queued before `exclude_shared_housing` existed.
+     * A row the drain can still announce sits beside it, so the verb reaches its remainder line.
+     */
+    public function testAQueuedMatchTodaysRulesRejectIsRecordedRejectAndLeavesTheQueue(): void
+    {
+        $root = $this->tempRoot(['notify' => ['push_min_score' => 100]]);
+        $reject = $this->seedQueuedMatch($root, $this->sharedFlat('COLOC-1'));
+        $kept = $this->seedQueuedMatch($root, $this->queueable('inli', 'KEPT-1'));
+        $channel = $this->delivering();
+
+        $r = $this->scout($root, ['digest'], $channel);
+
+        self::assertSame(0, $r['code'], $r['out'] . $r['err']);
+        $all = $r['out'] . $r['err'];
+        self::assertStringContainsString('re-jugée REJECT', $all, 'the refusal is said out loud');
+        self::assertStringContainsString('retirée de la file', $all);
+        self::assertSame([], array_filter($channel->sent, static fn ($n): bool => str_contains(implode(' ', [$n->title, ...$n->reasons]), 'colocation')), 'never announced');
+        $store = Store::open($root . '/state/rent-watch.sqlite3');
+        self::assertSame('REJECT', $store->outcome($reject), 'the verdict is recorded');
+        self::assertFalse($store->wasNotified($reject), 'and nothing claims it was announced');
+        self::assertTrue($store->wasNotifiedAs($kept, 'ROLLUP'), 'premise: the row beside it was rolled up');
+        self::assertSame(0, $store->pendingLowScoreCount(), 'the queue moved on');
+        self::assertDoesNotMatchRegularExpression('/(?<![0-9])[0-9]+ autre\\(s\\) en attente/', $all, 'a recorded reject is not counted as waiting');
+
+        $again = $this->scout($root, ['digest']);
+        self::assertStringNotContainsString('re-jugée REJECT', $again['out'] . $again['err'], 'warned once, not on every drain');
+    }
+
+    /** `digest --dry-run` records nothing, the re-judged REJECT included, and counts it as leaving. */
+    public function testADryRunLeavesAQueuedMatchTodaysRulesRejectInTheQueue(): void
+    {
+        $root = $this->tempRoot(['notify' => ['push_min_score' => 100]]);
+        $reject = $this->seedQueuedMatch($root, $this->sharedFlat('COLOC-2'));
+        $this->seedQueuedMatch($root, $this->queueable('inli', 'KEPT-2'));
+
+        $r = $this->scout($root, ['digest', '--dry-run']);
+
+        $all = $r['out'] . $r['err'];
+        self::assertStringContainsString('Sartrouville', $r['out'], 'premise: the dry run listed the row beside it');
+        self::assertStringContainsString('serait retirée de la file', $all, 'it says what a real run would do');
+        $store = Store::open($root . '/state/rent-watch.sqlite3');
+        self::assertSame('MATCH', $store->outcome($reject), 'and records nothing');
+        self::assertSame(2, $store->pendingLowScoreCount());
+        self::assertDoesNotMatchRegularExpression('/(?<![0-9])[0-9]+ autre\\(s\\) en attente/', $all, 'its remainder is the real run\'s');
+    }
+
+    /** Inside this class's criteria in every respect but one: it is a colocation. */
+    private function sharedFlat(string $id): RawListing
+    {
+        return new RawListing(
+            sourceName: 'seloger',
+            externalId: $id,
+            title: 'Chambre en colocation meublée',
+            commune: 'Sartrouville',
+            postcode: '78500',
+            rentCc: 1450,
+            surfaceM2: 88.0,
+            rooms: 4,
+        );
     }
 
     /** Both queues in one mail: the tenure doubts keep their heading and their clause, the rollup keeps its own. */
@@ -1122,7 +1187,7 @@ final class RentScoutDigestTest extends TestCase
 
     /**
      * A listing the temp root's criteria accept: the drain RE-SCORES from the snapshot, and a row
-     * today's criteria reject is left waiting rather than announced.
+     * today's criteria reject is recorded REJECT and leaves the queue rather than being announced.
      */
     private function queueable(string $source, string $id): RawListing
     {

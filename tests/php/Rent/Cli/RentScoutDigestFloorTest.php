@@ -449,16 +449,37 @@ final class RentScoutDigestFloorTest extends TestCase
     }
 
     /**
+     * THE FLOOR records a re-judged REJECT too (developer ruling 2026-11-30): one drain, both call
+     * sites. The deployed watcher reaches the queue only through here.
+     */
+    public function testTheFloorRecordsAQueuedMatchTodaysRulesRejectAndRollsUpTheRest(): void
+    {
+        $root = $this->tempRoot(['notify' => ['push_min_score' => 100]]);
+        $reject = $this->seedQueuedMatch($root, 'COLOC-FLOOR', title: 'Chambre en colocation meublée');
+        $kept = $this->seedQueuedMatch($root, 'KEPT-FLOOR');
+
+        $r = $this->watch($root);
+
+        self::assertSame(0, $r['code'], $r['err']);
+        self::assertStringContainsString('retirée de la file', $r['out'] . $r['err']);
+        $store = Store::open($root . '/state/rent-watch.sqlite3');
+        self::assertSame('REJECT', $store->outcome($reject));
+        self::assertFalse($store->wasNotified($reject));
+        self::assertTrue($store->wasNotifiedAs($kept, 'ROLLUP'), 'premise: the floor rolled up the row beside it');
+        self::assertSame(0, $store->pendingLowScoreCount());
+    }
+
+    /**
      * A queued MATCH: the shape the push gate and a failed send both leave behind — a `MATCH`
      * outcome with no `notified_at`. Its facts sit inside this class's criteria, because the drain
-     * re-scores from the snapshot and leaves a row today's criteria reject waiting.
+     * re-scores from the snapshot and records a row today's criteria reject as REJECT.
      */
-    private function seedQueuedMatch(string $root, string $id, ?int $floor = null, ?bool $hasElevator = null): string
+    private function seedQueuedMatch(string $root, string $id, ?int $floor = null, ?bool $hasElevator = null, string $title = 'Appartement 3 pièces'): string
     {
         $listing = new RawListing(
             sourceName: 'inli',
             externalId: $id,
-            title: 'Appartement 3 pièces',
+            title: $title,
             description: 'Logement intermédiaire (LLI).',
             fields: ['financement' => 'LLI'],
             commune: 'Sartrouville',

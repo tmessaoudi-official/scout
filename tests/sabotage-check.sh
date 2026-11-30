@@ -4072,6 +4072,18 @@ run_sabotage "shared housing: an absent exclude_shared_housing defaults to off" 
   src/php/Rent/Config/ConfigLoader.php \
   "s%optBool('exclude_shared_housing', true)%optBool('exclude_shared_housing', false)%"
 
+run_sabotage "rent drain: a queued match re-judged REJECT is left in the queue" \
+  src/php/Rent/Cli/RentScout.php \
+  's%\$store->recordOutcome(\$key, Outcome::REJECT->value);%$leaving = $leaving;%'
+
+run_sabotage "rent drain: a dry run records the re-judged REJECT anyway" \
+  src/php/Rent/Cli/RentScout.php \
+  's%                    if (\$record) {%                    if (true) {%'
+
+run_sabotage "rent drain: a recorded REJECT is still counted as waiting" \
+  src/php/Rent/Cli/RentScout.php \
+  's%                    ++\$leaving;%                    $leaving = 0;%'
+
 # ── Bien'ici: the second email portal, and the first keyed on a real listing id ──────────────────
 #
 # THE SEPARATOR. Splitting on the call to action -- which is what SeLoger does -- puts the alert's

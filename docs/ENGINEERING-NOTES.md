@@ -312,7 +312,8 @@ offered and **declined** (developer ruling: *keep the weights, push individually
   regime clause only when a tenure doubt is in the batch, and a rollup-only mail says
   *« Vérifié, score bas : N annonce(s) »*. The drain RE-SCORES a queued row from its v7 snapshot
   with the STORED classification, never re-forming a verdict (the `reclassify` rule), and a row the
-  current criteria reject is left waiting with a warning rather than announced.
+  current criteria reject is left waiting with a warning rather than announced (until 2026-11-30: it is now
+  recorded REJECT and leaves the queue, § "Shared housing and the engine-size floor").
 - **§1 IS JUDGED FROM EVERY PERSISTED READING, AND THE DRAIN IS THE THIRD SURFACE** (C2 round 7,
   correctness P0 — the most serious finding of that round). `pendingLowScore()` selects the row's
   OWN `tenure` column and nothing else, so the drain judged §1 from it alone while `Pipeline` (the
@@ -1913,10 +1914,13 @@ nothing: its warning says *serait retirée de la file* (the 6C review found the 
 counts as cc only with a unit (`cc`, `cmq`, `cm3`), because a Motorisation line that carries only a power
 (`V8 550`) otherwise reads as a 0.55 L engine; a bare 4-digit number is still a size. Electric cars are not
 exempted from the reject, because the only one of 390 stored electric cards with a size is a Ford Puma 1.0
-Flexifuel mHEV the source labels electric, a real 1.0 L petrol engine. And the rent drain needed no change: it
+Flexifuel mHEV the source labels electric, a real 1.0 L petrol engine. The rent drain
 re-judges every queued MATCH with today's `CriteriaEngine`, so the one stored SeLoger colocation still pending
-(`Collocation bagenux proche métro 4`, a snapshot of 2.9 kB) is re-judged REJECT on colocation and left waiting
-with a warning, never announced. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
+(`Collocation bagenux proche métro 4`, a snapshot of 2.9 kB) is re-judged REJECT on colocation and never
+announced. It was then left waiting and warned about on every drain, with no way out (`reclassify` reads UNKNOWN
+tenures only), so **the rent drain now records a re-judged REJECT too** (developer ruling 2026-11-30): it leaves
+the queue, a dry run records nothing, and the remainder counts it as leaving. Over the 1 650 queued rows it
+was the only one to leave; a re-judged DIGEST (the price-per-m² branch) still waits for its next sighting. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
 all 9 colocation-mentioning In'li rows were last sighted between 2026-08-28 and 2026-10-08, so none is still
 published, and a pass re-judges only what it sees (`reclassify` re-reads UNKNOWN tenures only, never these).
 A dry-run rollup's remainder counts a reject it would remove as leaving (round 2).

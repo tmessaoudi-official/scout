@@ -1146,7 +1146,7 @@ final readonly class RentScout
         }
 
         $store = $this->store();
-        $batch = $this->collectDigest($store);
+        $batch = $this->collectDigest($store, record: !$dryRun);
 
         foreach ($batch->warnings as $warning) {
             $this->warn($warning);
@@ -1344,7 +1344,7 @@ final readonly class RentScout
      * would put the command's phrasing in the loop's output, so warnings are returned for the caller
      * to voice.
      */
-    private function collectDigest(Store $store): DigestBatch
+    private function collectDigest(Store $store, bool $record): DigestBatch
     {
         $rows = $store->pendingDigest();
         $waiting = $store->pendingDigestCount();
@@ -1437,6 +1437,7 @@ final readonly class RentScout
         /** @var list<array{listing: RawListing, verdict: Verdict, key: string, keys: list<string>}> $queued */
         $queued = [];
         $waitingLowScore = $store->pendingLowScoreCount();
+        $leaving = 0; // re-judged REJECTs: recorded (or, on a dry run, would be), so not "still waiting"
         if ($waitingLowScore > 0) {
             $criteria = $this->criteria();
             $engine = new CriteriaEngine($criteria);
@@ -1560,10 +1561,30 @@ final readonly class RentScout
                     $this->ageSeconds($store, $key),
                 );
 
+                if ($verdict->outcome === Outcome::REJECT) {
+                    // DEVELOPER RULING 2026-11-30, the car drain's twin: today's criteria reject it,
+                    // so the REJECT is recorded and the row leaves the queue, never announced. Left
+                    // waiting, it was warned about on every drain for ever: `reclassify` re-reads
+                    // UNKNOWN tenures only and cannot clear a LIBRE or LLI row. Written AFTER every
+                    // §1 veto above, and §1-neutral: an outcome is not a tenure, and the pipeline
+                    // rewrites it on the next sighting. A dry run records nothing.
+                    if ($record) {
+                        $store->recordOutcome($key, Outcome::REJECT->value);
+                    }
+                    ++$leaving;
+                    $warnings[] = sprintf(
+                        '%s re-jugée REJECT aujourd\'hui (%s) — %s, jamais annoncée',
+                        $key,
+                        (string) $verdict->disqualifier,
+                        $record ? 'retirée de la file' : 'serait retirée de la file',
+                    );
+                    continue;
+                }
                 if ($verdict->outcome !== Outcome::MATCH) {
-                    // Today's criteria no longer match it: not the rollup's to announce, and not
-                    // its to re-file either — `scout reclassify` owns verdict changes.
-                    $warnings[] = sprintf('%s re-jugée %s aujourd\'hui — laissée en attente, `scout --domain=rent reclassify` la revoit', $key, $verdict->outcome->value);
+                    // A DIGEST today (the price-per-m² branch): not the rollup's to announce, and not
+                    // its to re-file. It waits for its next sighting, which re-judges it; `reclassify`
+                    // cannot reach it (it re-reads UNKNOWN tenures only).
+                    $warnings[] = sprintf('%s re-jugée %s aujourd\'hui — laissée en attente jusqu\'à sa prochaine observation', $key, $verdict->outcome->value);
                     continue;
                 }
 
@@ -1608,7 +1629,8 @@ final readonly class RentScout
             withoutSnapshot: $withoutSnapshot,
             warnings: $warnings,
             lowScore: $lowScore,
-            waitingLowScore: $waitingLowScore,
+            // Read before the loop, so a REJECT recorded in it is still inside this count.
+            waitingLowScore: $waitingLowScore - $leaving,
             retries: $retries,
         );
     }
@@ -2730,7 +2752,7 @@ final readonly class RentScout
      */
     private function floorDigest(Notifier $notifier, Store $store, string $now): void
     {
-        $batch = $this->collectDigest($store);
+        $batch = $this->collectDigest($store, record: true);
 
         // WARNINGS FIRST, BECAUSE AN EMPTY BATCH CAN CARRY THEM (C2 round 7, resilience P2). Every
         // queued row can be skipped — re-judged REJECT today, vetoed by its twin or its group, an

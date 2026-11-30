@@ -144,4 +144,4 @@ Standing rulings and hazards recorded there and nowhere else in this file (quote
   § Status notes.
 - **Colocation is a hard reject through `exclude_shared_housing`, not a pattern; a car stated at ≤ 1.0 L is a hard
   reject through `exclude_engine_up_to_l`, an unstated size passes flagged `cylindrée inconnue`; the car rollup
-  drain records a re-judged REJECT** (developer rulings, 2026-11-30) — § "Shared housing and the engine-size floor".
+  drain and the rent low-score drain record a re-judged REJECT** (developer rulings, 2026-11-30) — § "Shared housing and the engine-size floor".
