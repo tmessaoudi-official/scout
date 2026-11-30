@@ -157,7 +157,7 @@ final class CarScoutTest extends TestCase
         $matches = array_values(array_filter($channel->sent, static fn ($n) => $n->kind === NotificationKind::MATCH));
         self::assertCount(3, $matches, 'three cards over a gate of 0, three pushes, none twice');
         self::assertStringStartsWith('paruvendu · ', $matches[0]->title);
-        self::assertStringContainsString('Renault Austral 2023 · 26 000 km · 21 000 €', $matches[0]->title);
+        self::assertStringContainsString('Renault Austral 2023 · cylindrée inconnue · 26 000 km · 21 000 €', $matches[0]->title);
         self::assertSame(0, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'nothing is queued when nothing is under the gate');
         rmdir($empty);
     }
@@ -343,7 +343,7 @@ final class CarScoutTest extends TestCase
      * changed since — each flips previously-MATCH rows. The rent drain refuses the identical case;
      * this is the other of the two symmetric surfaces.
      */
-    public function testAQueuedCarTodaysRulesRejectIsLeftWaitingAndNeverAnnounced(): void
+    public function testAQueuedCarTodaysRulesRejectIsRecordedRejectedAndNeverAnnounced(): void
     {
         $key = $this->queueACarTheRulesNowReject();
         $channel = new CarRecordingChannel();
@@ -352,8 +352,14 @@ final class CarScoutTest extends TestCase
 
         self::assertSame([], $channel->sent, 'neither pushed nor rolled up');
         self::assertStringContainsString('re-jugée REJECT', $r['out'] . $r['err'], 'and the refusal is said out loud');
-        self::assertFalse(\Scout\Car\VehicleStore::open($this->db)->wasNotified($key), 'nothing marked');
-        self::assertSame(1, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'still queued for a human to look at');
+        self::assertFalse(\Scout\Car\VehicleStore::open($this->db)->wasNotified($key), 'nothing marked notified');
+        // DEVELOPER RULING 2026-11-30: it LEAVES the queue. Left waiting, a re-judged reject sat at the
+        // head of the oldest-first 50-car batch for ever (most such rows are never sighted again), and
+        // the engine filter alone put 423 there: the rollup would have announced nothing new.
+        self::assertSame(0, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'the verdict is recorded, the queue moves on');
+
+        $again = $this->scout(['--domain=car', 'rollup'], new CarRecordingChannel());
+        self::assertStringNotContainsString('re-jugée REJECT', $again['out'] . $again['err'], 'warned once, not on every rollup');
     }
 
     /** The daily floor refuses it too — one implementation, both call sites. */

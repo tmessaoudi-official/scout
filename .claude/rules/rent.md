@@ -134,6 +134,12 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   `--dry-run` reports and clears nothing; an unknown key is refused and touches nothing. This
   closes F20's *"repair route still owed"*; the *"this row said PLS vs something linked to it said
   PLS"* distinction was offered and declined — the provenance is printed instead of stored.
+- **COLOCATION HAS ITS OWN FILTER, AND A MENTION IS NOT A COLOCATION (2026-11-30).** `exclude_shared_housing`
+  (`Rent/Core/SharedHousing`) replaced three `exclude_patterns` entries that let 8 SeLoger colocations through
+  (`colocations`, `COLOCAT…`, `Co Location`, `collocation`) and rejected 5 In'li flats for saying "Pas de
+  colocation". Do not put colocation words back into `exclude_patterns`: `SharedHousingFilterTest` fails, because
+  two owners of one decision drift. The vocabulary is code, the switch is config; "idéal colocation" rejects by
+  default (Q42). Detail → `docs/ENGINEERING-NOTES.md` § "Shared housing and the engine-size floor".
 - **A room is a NOUN, not a POSITION.** `^\s*chambre\b` was the first cut of the coliving
   exclusion and three live titles defeated it in one week — a leading emoji (`✅ Chambre 10 min RER
   B`, pushed as a match at 20:04 on 2026-08-29), an adjective (`Confortable chambre individuelle`),

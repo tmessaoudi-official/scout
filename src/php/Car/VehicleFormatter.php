@@ -19,13 +19,37 @@ final readonly class VehicleFormatter
 {
     public function __construct(private Formatter $shared = new Formatter()) {}
 
+    /**
+     * The engine size the card STATES (`1,2 L`), `cylindrée inconnue` when it states none, nothing for
+     * an electric car — on the headline, so the push, every rollup line and the price drop all carry it
+     * (developer ruling 2026-11-30: an unknown size is let through, flagged). A fact, not a verdict: it
+     * is shown whether or not `exclude_engine_up_to_l` is set.
+     */
+    private static function engine(VehicleListing $car): ?string
+    {
+        $litres = VehicleFacts::engineLitres($car);
+        if ($litres !== null) {
+            return number_format(round($litres, 1), 1, ',', '') . ' L';
+        }
+
+        return $car->fuel === 'electrique' ? null : VehicleFacts::ENGINE_UNKNOWN;
+    }
+
+    private static function engineSuffix(VehicleListing $car): string
+    {
+        $engine = self::engine($car);
+
+        return $engine === null ? '' : ' · ' . $engine;
+    }
+
     public function match(VehicleListing $car, VehicleVerdict $verdict): Notification
     {
         return new Notification(
             kind: NotificationKind::MATCH,
             priority: $verdict->highPriority ? Priority::HIGH : Priority::NORMAL,
             title: $this->headline($car, $verdict->score),
-            reasons: $verdict->reasons,
+            // The title already says it (headline()); a second line saying the same is noise on a phone.
+            reasons: array_values(array_filter($verdict->reasons, static fn (string $r): bool => $r !== VehicleFacts::ENGINE_UNKNOWN)),
             url: $car->url,
             score: $verdict->score,
             sourceName: $car->sourceName,
@@ -61,7 +85,7 @@ final readonly class VehicleFormatter
         return new Notification(
             kind: NotificationKind::PRICE_DROP,
             priority: Priority::NORMAL,
-            title: $car->sourceName . ' · Baisse de prix — ' . self::name($car) . ' · ' . self::eur($currentEur),
+            title: $car->sourceName . ' · Baisse de prix — ' . self::name($car) . self::engineSuffix($car) . ' · ' . self::eur($currentEur),
             reasons: [
                 self::eur($previousEur) . ' → ' . self::eur($currentEur) . ' (−' . self::eur($delta) . ', −'
                     . rtrim(rtrim(number_format($pct, 1, ',', ' '), '0'), ',') . ' %)',
@@ -115,6 +139,10 @@ final readonly class VehicleFormatter
     private function headline(VehicleListing $car, ?int $score): string
     {
         $parts = [self::name($car)];
+        $engine = self::engine($car);
+        if ($engine !== null) {
+            $parts[] = $engine;
+        }
         if ($car->mileageKm !== null) {
             $parts[] = number_format($car->mileageKm, 0, ',', ' ') . ' km';
         }

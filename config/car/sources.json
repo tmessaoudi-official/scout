@@ -57,7 +57,7 @@
         "card_separator_pattern": "~(?=Marque\\x{00A0}:)~u",
         "link_after": "Voir ce véhicule",
         "id_from": "content",
-        "facts_pattern": "~Marque\\x{00A0}:\\h*(?<make>[^\\n]+?)\\h*\\n\\s*Modèle\\x{00A0}:\\h*(?<model>[^\\n]+?)\\h*\\n\\s*Finition\\x{00A0}:\\h*(?<version>[^\\n]+?)\\h*\\n\\s*Motorisation\\x{00A0}:\\h*[^\\n]*\\n\\s*Carburant\\x{00A0}:\\h*(?<fuel>[^\\n]+?)\\h*\\n\\s*Boîte\\x{00A0}:\\h*(?<gearbox>[^\\n]+?)\\h*\\n\\s*Année\\x{00A0}:\\h*(?<year>\\d{4})\\h*\\n\\s*Kilométrage\\x{00A0}:\\h*(?<km>[\\d\\h]+?)\\h*\\n\\s*Prix\\x{00A0}:\\h*(?<price>[\\d\\h]+?)\\h*€~u"
+        "facts_pattern": "~Marque\\x{00A0}:\\h*(?<make>[^\\n]+?)\\h*\\n\\s*Modèle\\x{00A0}:\\h*(?<model>[^\\n]+?)\\h*\\n\\s*Finition\\x{00A0}:\\h*(?<version>[^\\n]+?)\\h*\\n\\s*Motorisation\\x{00A0}:\\h*(?<engine>[^\\n]*?)\\h*\\n\\s*Carburant\\x{00A0}:\\h*(?<fuel>[^\\n]+?)\\h*\\n\\s*Boîte\\x{00A0}:\\h*(?<gearbox>[^\\n]+?)\\h*\\n\\s*Année\\x{00A0}:\\h*(?<year>\\d{4})\\h*\\n\\s*Kilométrage\\x{00A0}:\\h*(?<km>[\\d\\h]+?)\\h*\\n\\s*Prix\\x{00A0}:\\h*(?<price>[\\d\\h]+?)\\h*€~u"
       }
     },
     "lacentrale": {
@@ -133,6 +133,7 @@
         "body": "bodyType",
         "first_registered": "dateVehiclefirstregistered",
         "fuel": "vehicleEngine.fuelType",
+        "displacement": "vehicleEngine.engineDisplacement",
         "gearbox": "vehicleTransmission",
         "mileage": "mileageFromOdometer"
       }

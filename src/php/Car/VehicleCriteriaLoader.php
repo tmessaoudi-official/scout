@@ -126,6 +126,14 @@ final class VehicleCriteriaLoader
 
         $hailPenalty = $r->optInt('hail_penalty', 0, 0, 100) ?? 0;
 
+        // The engine-size floor (developer ruling 2026-11-30). Absent or null = off. A value of 0 or
+        // below would reject nothing and read as a filter that is on; above 8 L it would reject almost
+        // every car: both are refused as typos rather than obeyed.
+        $engineUpTo = $r->optFloat('exclude_engine_up_to_l', null, 0.0, 8.0);
+        if ($engineUpTo !== null && $engineUpTo <= 0.0) {
+            throw ConfigError::at($pointer . '.exclude_engine_up_to_l', 'une cylindrée de 0 L n\'exclut rien : retirer la clé, ou une valeur > 0');
+        }
+
         $n = $r->requireObject('notify');
         $notify = new VehicleNotifyPolicy(
             channels: $n->requireStringList('channels'),
@@ -139,7 +147,7 @@ final class VehicleCriteriaLoader
         $n->done();
         $r->done();
 
-        return new VehicleCriteria($maxPrice, $prefixes, $bodyFavour, $peakAge, $peakKm, $weights, $patterns, $notify, $brandAvoid, $brandFavour, $hailPenalty);
+        return new VehicleCriteria($maxPrice, $prefixes, $bodyFavour, $peakAge, $peakKm, $weights, $patterns, $notify, $brandAvoid, $brandFavour, $hailPenalty, $engineUpTo);
     }
 
     /** @return array<string,mixed> */

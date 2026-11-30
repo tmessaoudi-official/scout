@@ -142,3 +142,6 @@ Standing rulings and hazards recorded there and nowhere else in this file (quote
   PENALTY, never a reject** (developer rulings, 2026-09-25) — § Status notes.
 - **A job alert with no HTML part is WARNED about by date on every pass** (developer ruling, 2026-09-25) —
   § Status notes.
+- **Colocation is a hard reject through `exclude_shared_housing`, not a pattern; a car stated at ≤ 1.0 L is a hard
+  reject through `exclude_engine_up_to_l`, an unstated size passes flagged `cylindrée inconnue`; the car rollup
+  drain records a re-judged REJECT** (developer rulings, 2026-11-30) — § "Shared housing and the engine-size floor".

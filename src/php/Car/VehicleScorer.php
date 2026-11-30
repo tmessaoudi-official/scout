@@ -36,6 +36,21 @@ final class VehicleScorer
         if ($pattern !== null) {
             return VehicleVerdict::rejected(['motif exclu : ' . $pattern]);
         }
+        // ENGINE SIZE (developer rulings 2026-11-30): a STATED size at or under the floor rejects,
+        // compared after rounding to one decimal so a 999 cc and a 1 049 cc both read as the 1.0 the
+        // badge says. An unstated size is unknown, never small (hard rule 9): flagged below instead.
+        $litres = VehicleFacts::engineLitres($car);
+        $engineUnknown = false;
+        if ($criteria->excludeEngineUpToL !== null) {
+            if ($litres !== null && round($litres, 1) <= $criteria->excludeEngineUpToL) {
+                return VehicleVerdict::rejected([sprintf(
+                    'moteur %s L — cylindrée exclue (≤ %s L)',
+                    number_format(round($litres, 1), 1, ',', ''),
+                    number_format($criteria->excludeEngineUpToL, 1, ',', ''),
+                )]);
+            }
+            $engineUnknown = $litres === null && $car->fuel !== 'electrique';
+        }
 
         $w = $criteria->weights;
         $score = 0.0;
@@ -190,6 +205,10 @@ final class VehicleScorer
 
         if ($car->sellerType !== null) {
             $reasons[] = $car->sellerType === 'professional' ? 'vendeur professionnel' : 'vendeur particulier';
+        }
+        if ($engineUnknown) {
+            // No score effect: the ruling lets it through and asks only that the doubt be visible.
+            $reasons[] = VehicleFacts::ENGINE_UNKNOWN;
         }
 
         $total = (int) max(0, min(100, round($score)));

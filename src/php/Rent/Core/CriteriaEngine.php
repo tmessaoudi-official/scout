@@ -155,6 +155,14 @@ final readonly class CriteriaEngine
             return 'commune: ' . ($listing->commune ?? '(absent)') . ' / ' . ($listing->postcode ?? '(absent)');
         }
 
+        // --- shared housing: a colocation, a coliving, a room in a shared flat (developer ruling,
+        // 2026-11-30). Its own reason, before the generic property-kind patterns, so a rejected
+        // colocation reads as one rather than as a regex quote.
+        $shared = $this->criteria->sharedHousingIn($listing->title, $listing->description);
+        if ($shared !== null) {
+            return 'colocation / logement partagé (« ' . $shared . ' »)';
+        }
+
         // --- property kind (F9) ---
         $pattern = $this->criteria->excludedBy($listing->title, $listing->description);
         if ($pattern !== null) {

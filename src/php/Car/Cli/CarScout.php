@@ -262,7 +262,7 @@ final readonly class CarScout
         $this->line((string) json_encode($car->fields, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $this->line('');
         $this->line('— après lecture —');
-        foreach (['externalId', 'title', 'url', 'make', 'model', 'priceEur', 'year', 'month', 'mileageKm', 'fuel', 'gearbox', 'body', 'sellerType', 'postcode', 'observedAt'] as $field) {
+        foreach (['externalId', 'title', 'url', 'make', 'model', 'priceEur', 'year', 'month', 'mileageKm', 'fuel', 'gearbox', 'body', 'sellerType', 'postcode', 'observedAt', 'engineLitres'] as $field) {
             $v = $car->$field;
             $this->line(sprintf('  %-12s %s', $field, $v === null ? '(null)' : (is_bool($v) ? var_export($v, true) : (string) $v)));
         }
@@ -817,16 +817,22 @@ final readonly class CarScout
             // `brand_avoid` have both changed since — each flips previously-MATCH rows.
             //
             // The rent drain refuses the identical case 400 lines away, in the same commit that
-            // introduced this one. Same treatment now: left waiting, with a warning naming the
-            // command that owns verdict changes.
+            // introduced this one. It was left waiting with a warning until 2026-11-30; it is now
+            // recorded as rejected and leaves the queue (below), never announced either way.
             $verdict = null;
             if ($car !== null) {
                 $judged = $scorer->judge($car, $classifier->classify($car), $criteria, $year, $month);
                 if ($judged->outcome !== VehicleOutcome::MATCH) {
+                    // RECORDED, SO IT LEAVES THE QUEUE (developer ruling 2026-11-30). It used to be left
+                    // waiting "for a human to look at"; the queue is read oldest first, 50 at a time,
+                    // and most such rows are never sighted again, so they sat at the head for ever.
+                    // The engine filter alone put 423 there. Never announced either way; warned once.
+                    $store->recordVerdict($row['dedup_key'], $judged, $car);
                     $warnings[] = sprintf(
-                        '%s re-jugée %s aujourd\'hui — laissée en attente, `scout --domain=car dump` la revoit',
+                        '%s re-jugée %s aujourd\'hui (%s) — retirée de la file, jamais annoncée',
                         $row['dedup_key'],
                         $judged->outcome->value,
+                        implode(' ; ', $judged->reasons),
                     );
 
                     continue;

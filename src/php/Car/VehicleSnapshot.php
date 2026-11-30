@@ -36,6 +36,7 @@ final class VehicleSnapshot
             'observedAt' => $listing->observedAt,
             'saleOpensAt' => $listing->saleOpensAt,
             'closingAt' => $listing->closingAt,
+            'engineLitres' => $listing->engineLitres,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
@@ -75,6 +76,8 @@ final class VehicleSnapshot
             observedAt: $str($data['observedAt'] ?? null),
             saleOpensAt: $str($data['saleOpensAt'] ?? null),
             closingAt: $str($data['closingAt'] ?? null),
+            // A snapshot written before 2026-11-30 has no key: unknown, and the judge reads the title.
+            engineLitres: is_int($data['engineLitres'] ?? null) || is_float($data['engineLitres'] ?? null) ? (float) $data['engineLitres'] : null,
         );
     }
 }

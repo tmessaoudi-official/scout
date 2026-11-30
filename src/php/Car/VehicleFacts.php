@@ -81,6 +81,81 @@ final class VehicleFacts
         return [(int) $m[1], $month !== null && $month >= 1 && $month <= 12 ? $month : null];
     }
 
+    /**
+     * What may FOLLOW a litre figure and make it something other than an engine size: a consumption
+     * (`1,0 l/100`), a battery or power (`kWh`, `kW`), a horsepower (`ch`, `cv`), a percentage, a price,
+     * a distance. Otherwise a car title's standalone `d.d` IS its displacement: Autohero writes
+     * `Kia Picanto 1.0 Active`, ParuVendu `Renault Clio 1.0 Tce 90ch` [measured 2026-11-30 over the
+     * stored car titles: an engine-token rule left 208 stated sizes unread, all but one Autohero].
+     */
+    private const string NOT_A_SIZE_AFTER = '\s*(?:l\s*/|kwh?\b|ch\b|cv\b|%|€|eur\b|km\b)';
+
+    /**
+     * The flag for a non-electric car stating no engine size: a scorer reason, shown by the formatter
+     * on the headline instead (developer ruling 2026-11-30: let through, flagged).
+     */
+    public const string ENGINE_UNKNOWN = 'cylindrée inconnue';
+
+    /** The plausible band, in litres: outside it a figure is a misread, so unknown (hard rule 9). */
+    private const float MIN_LITRES = 0.5;
+    private const float MAX_LITRES = 8.0;
+
+    /**
+     * The engine size a car card STATES, in litres, or null when it states none. Structured first
+     * ({@see VehicleListing::$engineLitres}), then the TITLE. Never the description: prose carries
+     * consumption figures (`1,0 l/100 km`) that would read as a 1.0 L engine.
+     */
+    public static function engineLitres(VehicleListing $car): ?float
+    {
+        return $car->engineLitres ?? self::titleLitres($car->title);
+    }
+
+    /** `1.0 TSI`, `0,9 TCe`, `1.5L`, `1.0 Active` in a title; null when no figure there is a size. */
+    public static function titleLitres(string $title): ?float
+    {
+        $key = self::fold($title);
+        if ($key === null) {
+            return null;
+        }
+        if (preg_match('~(?<![\w.,])(\d)[.,](\d{1,2})(?![\d.,])(?!' . self::NOT_A_SIZE_AFTER . ')~u', $key, $m) !== 1) {
+            return null;
+        }
+
+        return self::plausible((float) ($m[1] . '.' . $m[2]));
+    }
+
+    /**
+     * A structured displacement: cubic centimetres (`1198 CMQ`, `998 cm3`, `1 598 cm³`, a bare `1499`)
+     * or litres (`1.0 EcoBoost 125`, `1,5 dCi`). Null for empty, zero, electric or implausible.
+     */
+    public static function displacementLitres(?string $raw): ?float
+    {
+        $key = self::fold($raw);
+        if ($key === null) {
+            return null;
+        }
+        // An electric motor states a battery or a power, never a displacement: CapCar's Ami card reads
+        // `8 5.5 kWh`, which would otherwise be a 5.5 L engine.
+        if (preg_match('~\bkwh?\b|electri~', $key) === 1) {
+            return null;
+        }
+        if (preg_match('~(?<![\w.,])(\d)[.,](\d{1,2})(?![\d.,])~', $key, $m) === 1) {
+            return self::plausible((float) ($m[1] . '.' . $m[2]));
+        }
+        if (preg_match('~(?<![\w.,])(\d{1,2}(?:[ \x{00A0}\x{202F}]?\d{3})|\d{2,3})(?![\d.,])~u', $key, $m) === 1) {
+            $cc = (int) preg_replace('~\D~', '', $m[1]);
+
+            return $cc === 0 ? null : self::plausible($cc / 1000);
+        }
+
+        return null;
+    }
+
+    private static function plausible(float $litres): ?float
+    {
+        return $litres >= self::MIN_LITRES && $litres <= self::MAX_LITRES ? $litres : null;
+    }
+
     public static function fold(?string $raw): ?string
     {
         if ($raw === null || trim($raw) === '') {

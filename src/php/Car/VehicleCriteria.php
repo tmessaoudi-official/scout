@@ -76,6 +76,14 @@ final readonly class VehicleCriteria
          * like the rent side's heating penalties, and clamped so a score never goes below 0.
          */
         public int $hailPenalty = 0,
+        /**
+         * `exclude_engine_up_to_l` — a car whose engine is STATED at this many litres or less, rounded
+         * to one decimal, is a hard reject; an unstated size on a non-electric car is let through and
+         * flagged `cylindrée inconnue` (developer rulings 2026-11-30). Null = no reject and no reason
+         * line; the size every headline shows is a fact of the card and is shown either way
+         * ({@see VehicleFormatter}). What "stated" means: {@see VehicleFacts::engineLitres()}.
+         */
+        public ?float $excludeEngineUpToL = null,
     ) {}
 
     /** Hard rule 9: an UNKNOWN location never rejects; a stated one outside the set does. */

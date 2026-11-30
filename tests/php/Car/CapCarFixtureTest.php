@@ -106,6 +106,19 @@ final class CapCarFixtureTest extends TestCase
         self::assertSame(2023, $ami->year);
     }
 
+    /**
+     * THE `Motorisation :` LINE IS THE ENGINE SIZE, read through the `engine` group of the shipped
+     * `facts_pattern` (developer ruling 2026-11-30, `exclude_engine_up_to_l`). Every value hand-read
+     * from the three captures; the Ami's `8 5.5 kWh` is an ELECTRIC motor and must read as no size at
+     * all, not as a 5.5 L engine.
+     */
+    public function testEachCardsEngineSizeIsItsMotorisationLine(): void
+    {
+        $litres = array_map(static fn ($car): ?float => $car->engineLitres, $this->source()->fetch());
+
+        self::assertSame([1.0, 1.3, 1.5, 1.5, 1.6, 1.5, 1.2, 1.2, 1.2, 1.6, 1.2, null], $litres);
+    }
+
     public function testIdentityIsContentSoTheTwelveAreTwelveAndNoneIsATrackingToken(): void
     {
         $ids = array_map(static fn (VehicleListing $c): string => $c->externalId, $this->source()->fetch());

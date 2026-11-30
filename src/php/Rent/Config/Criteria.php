@@ -6,6 +6,7 @@ namespace Scout\Rent\Config;
 
 use Scout\Core\MalformedText;
 use Scout\Core\Text;
+use Scout\Rent\Core\SharedHousing;
 
 /**
  * The developer's criteria: hard disqualifiers, score weights and notification routing.
@@ -62,6 +63,12 @@ final readonly class Criteria
          * figure was derived.
          */
         public ?float $minPricePerM2 = null,
+        /**
+         * `exclude_shared_housing` — a colocation / coliving / room-in-a-shared-flat listing is a hard
+         * reject (developer ruling, 2026-11-30). ON unless the config says `false`; the vocabulary is in
+         * {@see \Scout\Rent\Core\SharedHousing}, not in config.
+         */
+        public bool $excludeSharedHousing = true,
     ) {}
 
     /**
@@ -244,6 +251,17 @@ final readonly class Criteria
      * Both lists are matched case-insensitively against {@see Text::fold()}ed text, which is why
      * {@see \Scout\Rent\Config\ConfigLoader} refuses a pattern containing an accent.
      */
+    /**
+     * The matched word when this listing is shared housing and the filter is on, else `null`.
+     * {@see \Scout\Rent\Core\CriteriaEngine} checks it before {@see excludedBy()} so the reason
+     * names the filter; `excludedBy()` checks it too, so every caller of the "excluded kind of
+     * property" question gets the same answer.
+     */
+    public function sharedHousingIn(string $title, string $description): ?string
+    {
+        return $this->excludeSharedHousing ? SharedHousing::in($title, $description) : null;
+    }
+
     public function excludedBy(string $title, string $description): ?string
     {
         // TEXT THAT CANNOT BE FOLDED MEANS THIS CHECK IS INCONCLUSIVE, NOT THAT THE PASS IS OVER.
@@ -287,7 +305,11 @@ final readonly class Criteria
         try {
             $foldedAll = Text::fold($title . "\n" . $description);
         } catch (MalformedText) {
-            return null;
+            // The readable title still answers the shared-housing question (SharedHousing::in()
+            // falls back to it), even when the patterns cannot read the description.
+            $shared = $this->sharedHousingIn($title, $description);
+
+            return $shared === null ? null : 'colocation: ' . $shared;
         }
 
         foreach ($this->excludePatterns as $pattern) {
@@ -296,7 +318,11 @@ final readonly class Criteria
             }
         }
 
-        return null;
+        // LAST, so the configured patterns keep their precedence (a test pins which one answers);
+        // `CriteriaEngine` asks `sharedHousingIn()` itself first, for a reason naming the filter.
+        $shared = $this->sharedHousingIn($title, $description);
+
+        return $shared === null ? null : 'colocation: ' . $shared;
     }
 
     /**

@@ -13,7 +13,7 @@ parameters:
 			path: src/php/Adapters/Mail/ImapMailbox.php
 
 		-
-			message: '#^Call to function is_bool\(\) with int\|string will always evaluate to false\.$#'
+			message: '#^Call to function is_bool\(\) with float\|int\|string will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
 			path: src/php/Car/Cli/CarScout.php

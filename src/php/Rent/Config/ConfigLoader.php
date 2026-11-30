@@ -191,6 +191,9 @@ final class ConfigLoader
         // NOT tenure. Tenure exclusion lives in `Tenure::isExcluded()` and is deliberately absent
         // from config — see the Criteria class docblock and CLAUDE.md §1.
         $patterns = self::patternList($r, 'exclude_patterns', $pointer);
+        // Shared housing has its own key and its own vocabulary in code (Core/SharedHousing,
+        // developer ruling 2026-11-30): absent means ON, only `false` switches it off.
+        $excludeSharedHousing = $r->optBool('exclude_shared_housing', true);
         $titlePatterns = self::patternList($r, 'exclude_title_patterns', $pointer);
 
         // Commune preference (score component S1). Ranking never filters; `communes` above does.
@@ -312,6 +315,7 @@ final class ConfigLoader
             commuteStation: $commuteStation,
             commuteMaxMinutes: $commuteMinutes,
             minPricePerM2: $minPricePerM2,
+            excludeSharedHousing: $excludeSharedHousing,
         );
     }
 

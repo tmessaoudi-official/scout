@@ -68,7 +68,7 @@ final class VehicleFormatterClosingTest extends TestCase
     /** The counterweight: a car that is not an auction carries no auction line — byte-identical to before. */
     public function testAnOrdinaryCarIsUnchanged(): void
     {
-        self::assertSame('paruvendu · 70/100 — Jeep Avenger 2023 · 18 437 km', $this->push($this->lot()));
+        self::assertSame('paruvendu · 70/100 — Jeep Avenger 2023 · cylindrée inconnue · 18 437 km', $this->push($this->lot()));
     }
 
     /** An instant the formatter cannot read is shown as written: leaving it out would read as "no closing". */

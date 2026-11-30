@@ -33,7 +33,7 @@ final class VehiclePipelineTest extends TestCase
         $matches = $this->ofKind($channel, NotificationKind::MATCH);
         self::assertCount(1, $matches, 'new exactly once');
         self::assertStringStartsWith('paruvendu · ', $matches[0]->title);
-        self::assertStringContainsString('Renault Austral 2023 · 26 000 km · 21 000 €', $matches[0]->title);
+        self::assertStringContainsString('Renault Austral 2023 · cylindrée inconnue · 26 000 km · 21 000 €', $matches[0]->title);
     }
 
     public function testARejectedCarIsNeverPushedAndSaysWhy(): void

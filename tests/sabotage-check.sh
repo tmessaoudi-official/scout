@@ -4051,6 +4051,27 @@ run_sabotage "the coliving-room title pattern is dropped from the criteria" \
   config/rent/criteria.json \
   's%^    "^(?!\.\*.*chambres?.*$%%'
 
+# SHARED HOUSING (developer ruling 2026-11-30, docs/plans/shared-housing-and-engine-filters.plan.md).
+# Three `exclude_patterns` entries were wrong both ways: eight SeLoger colocations reached the phone
+# (`colocations`, a title truncated to `COLOCAT...`, `Co Location`, the misspelling `collocation`)
+# while five In'li whole flats were rejected for saying "Pas de colocation". Each case below
+# reintroduces one half of that, or switches the filter off by a route the config did not choose.
+run_sabotage "shared housing: the stem narrows back to the whole word colocation" \
+  src/php/Rent/Core/SharedHousing.php \
+  's%\\bco\[ -\]?l{1,2}ocat\[a-z\]\*|%\\bcolocation\\b|%'
+
+run_sabotage "shared housing: the refused/accepted/possible guard is removed" \
+  src/php/Rent/Core/SharedHousing.php \
+  's%if (!$guarded) {%if (true) {%'
+
+run_sabotage "shared housing: exclude_shared_housing false is ignored" \
+  src/php/Rent/Config/Criteria.php \
+  's%return $this->excludeSharedHousing ? SharedHousing::in%return true ? SharedHousing::in%'
+
+run_sabotage "shared housing: an absent exclude_shared_housing defaults to off" \
+  src/php/Rent/Config/ConfigLoader.php \
+  "s%optBool('exclude_shared_housing', true)%optBool('exclude_shared_housing', false)%"
+
 # ── Bien'ici: the second email portal, and the first keyed on a real listing id ──────────────────
 #
 # THE SEPARATOR. Splitting on the call to action -- which is what SeLoger does -- puts the alert's
@@ -4966,6 +4987,26 @@ run_sabotage "hail: a stated hail costs nothing" \
 run_sabotage "hail: a hail-damaged car is rejected instead of ranked low" \
   src/php/Car/VehicleScorer.php \
   's%            \$score -= \$criteria->hailPenalty;%            return VehicleVerdict::rejected(['\''grêle'\'']);%'
+
+# ENGINE SIZE (developer rulings 2026-11-30, docs/plans/shared-housing-and-engine-filters.plan.md): a
+# car STATED at 1.0 L or less is rejected, an unstated size is let through and flagged (hard rule 9).
+# Each case breaks one half: the boundary itself, unknown-as-small, and the structured value (Autohero's
+# JSON-LD, CapCar's Motorisation line) being ignored so only the title answers.
+run_sabotage "engine: a car stated at exactly the 1.0 L floor is kept" \
+  src/php/Car/VehicleScorer.php \
+  's%round(\$litres, 1) <= \$criteria->excludeEngineUpToL%round($litres, 1) < $criteria->excludeEngineUpToL%'
+
+run_sabotage "engine: an unstated engine size is read as small" \
+  src/php/Car/VehicleFacts.php \
+  's%return \$car->engineLitres ?? self::titleLitres(\$car->title);%return $car->engineLitres ?? self::titleLitres($car->title) ?? 0.9;%'
+
+run_sabotage "rollup: a queued car re-judged REJECT is left in the queue" \
+  src/php/Car/Cli/CarScout.php \
+  's%                    \$store->recordVerdict(\$row\[.dedup_key.\], \$judged, \$car);%                    $judged = $judged;%'
+
+run_sabotage "engine: the structured displacement is ignored, only the title answers" \
+  src/php/Car/VehicleFacts.php \
+  's%return \$car->engineLitres ?? self::titleLitres(\$car->title);%return self::titleLitres($car->title);%'
 
 run_sabotage "alcopa is loaded against any host, not its own search" \
   src/php/Car/VehicleSourceLoader.php \

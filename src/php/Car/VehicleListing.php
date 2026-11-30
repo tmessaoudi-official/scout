@@ -52,6 +52,12 @@ final readonly class VehicleListing
         public ?string $observedAt = null,
         public ?string $saleOpensAt = null,
         public ?string $closingAt = null,
+        /**
+         * A STRUCTURED engine displacement in litres (Autohero's JSON-LD, CapCar's `Motorisation :`
+         * line), or null. Read through {@see VehicleFacts::engineLitres()}, which falls back to the
+         * title; null means unstated, never small (hard rule 9).
+         */
+        public ?float $engineLitres = null,
     ) {}
 
     /** Every human-readable surface the classifier reads: title, description, then each scalar field. */

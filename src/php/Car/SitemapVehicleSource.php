@@ -284,8 +284,8 @@ final readonly class SitemapVehicleSource implements CountsPatternMisses, Indexe
         // ONLY A CONFIGURED KEY CAN MISS, and that guard is the F27b lesson rather than a nicety:
         // counting an unmapped key would report a permanent 100 % on fields nobody asked for, and
         // `total()` only ever speaks at 100 % — so the signal would be pure furniture on every
-        // source that maps a subset. `$field` is the ONE funnel all twelve keys pass through, which
-        // is why the instrumentation is one line rather than twelve call sites to forget.
+        // source that maps a subset. `$field` is the ONE funnel every mapped key passes through, which
+        // is why the instrumentation is one line rather than one call site per key to forget.
         $field = function (string $key) use ($get, $map, $vehicle): mixed {
             if (!isset($map[$key])) {
                 return null;
@@ -323,6 +323,7 @@ final readonly class SitemapVehicleSource implements CountsPatternMisses, Indexe
             gearbox: VehicleFacts::gearbox($str($field('gearbox'))),
             body: VehicleFacts::fold($str($field('body'))),
             sellerType: $this->definition->family === 'dealer' ? 'professional' : null,
+            engineLitres: VehicleFacts::displacementLitres($str($field('displacement'))),
         );
     }
 }

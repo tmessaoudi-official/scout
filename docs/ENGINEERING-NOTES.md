@@ -1875,3 +1875,35 @@ are 0 hits each and are deliberately absent.
 > it: ` et eau chaude individuels` is 26, so the commonest gas shape came back null, and a reader
 > that reads nothing looks exactly like a flat that says nothing. Bounding the GAP is the fix, and
 > the case is in the ledger.
+
+## Shared housing and the engine-size floor (2026-11-30)
+
+Plan and measurements: `docs/plans/shared-housing-and-engine-filters.plan.md`. Two filters the developer asked
+for as "clear and structured", each a config key with a code-owned vocabulary.
+
+**`exclude_shared_housing` (rent, default on).** Three `exclude_patterns` entries (`\bcolocation\b`,
+`\bcoloc\b`, `\bco[\s-]?living\b`) were wrong both ways, measured over 10 463 stored rows: 8 SeLoger
+colocations reached the phone (`colocations`, a title truncated to `COLOCAT…`, `Co Location`, the misspelling
+`collocation`), and 5 In'li whole flats were rejected for saying "Pas de colocation" or "Colocation non
+acceptée" (9 carry such a phrase, 4 fail an earlier filter). `Rent/Core/SharedHousing` reads a wider stem
+(`co[ -]?l{1,2}ocat…`, `coloc`, `co-living`) and drops a mention guarded by a refusal, acceptance or possibility
+word within a byte window (ASCII-only guards: CI's PCRE2 10.42 refuses a variable-length lookbehind). The
+replay through the shipped code changed exactly 13 outcomes: 8 newly rejected, 5 newly kept, 0 others.
+`CriteriaEngine` asks it first, for the reason `colocation / logement partagé (« <mot> »)`; `excludedBy()`
+asks it last, so the configured patterns keep their precedence.
+
+**`exclude_engine_up_to_l` (car, 1.0).** A car whose engine is STATED at ≤ 1.0 L after rounding to one decimal
+is rejected; an unstated size is let through (hard rule 9) and every headline says `cylindrée inconnue`.
+Stated means a structured value (Autohero's `vehicleEngine.engineDisplacement`, in cm³; CapCar's
+`Motorisation :` line through a new `engine` group) or a standalone `d.d` figure in the TITLE, never prose,
+where `1,0 l/100 km` would read as a size. **The first title rule was a list of engine tokens and the store
+refuted it**: 208 stated sizes went unread, all but one Autohero's `Kia Picanto 1.0 Active` form. The figure
+is now taken unless a unit follows (`l/100`, `kWh`, `kW`, `ch`, `cv`, `%`, `€`, `km`); the 148 rejects that
+only the wider rule finds were all read and are real 0.9–1.0 L engines. CapCar's Ami card states `8 5.5 kWh`:
+an electric motor, read as no size. Replay over 7 347 decoded snapshots: 984 newly rejected (561 of them
+already notified before the filter existed).
+
+**The car rollup drain now RECORDS a re-judged REJECT (developer ruling 2026-11-30).** It used to leave the
+row queued "for a human to look at"; the queue is read 50 at a time, OLDEST first, and most such rows are
+never sighted again, so they sat at its head for ever. The engine filter alone would have put 423 there.
+Never announced either way; the warning now prints once.

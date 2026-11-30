@@ -1609,3 +1609,15 @@ without it. **To resolve:** commit the deletion and update `CLAUDE.md` § "Claud
 - [2026-11-15 13:38] AGREED: (Q41): restore `"defaultMode": "auto"` in `.claude/settings.json` — the working tree is reset to HEAD; the remover is still unknown.
 - [2026-11-15 14:20] AGREED: § Git autonomy (autonomous commit+push on master) and D-7 (no interrupts mid-task) hold in BOTH modes; in spec mode they override global Rule 10 and the spec row. Size, plan and tier gates and the mandatory cases still ask.
 - [2026-11-15 14:48] AGREED: drift-scan: delete the open-decision check (no text to match since ed70acd); keep S3 forward at P2 (scout-repair ruling) and pin it plus S2's P1 reverse check on .claude/hooks paths with tests; CI blocking unchanged.
+
+### Ⓞ Q42 — a flat offered as "idéal colocation" / "pour une colocation": reject, or keep?
+
+Asked 2026-11-30 while building `exclude_shared_housing` (`docs/plans/shared-housing-and-engine-filters.plan.md`).
+The ruling covers a colocation and a whole flat that merely *mentions* colocation to refuse or accept it.
+It does not cover a WHOLE flat the advertiser pitches to flatmates: `T4 idéal colocation`, `pour une
+colocation de trois`. `Rent/Core/SharedHousing` rejects those (the guard reads only refusal, acceptance and
+possibility words), which can hide a family-sized flat whose landlord would also rent to a family.
+
+**Default if unanswered: REJECT** (what ships). It biases toward not notifying, and every such pitch measured
+on 2026-11-30 was a room-by-room listing. Changing it is one guard word in `SharedHousing::GUARD_BEFORE` plus
+the matching rows in `SharedHousingTest`.

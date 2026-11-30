@@ -66,6 +66,7 @@ final class AutoheroFixtureTest extends TestCase
         self::assertSame(self::NISSAN, $nissan->url);
         self::assertNull($nissan->postcode, 'no location field at all — decision 6 is inert here by measurement');
         self::assertNull($nissan->observedAt, 'a polled page is observed at the pass time');
+        self::assertSame(1.198, $nissan->engineLitres, '"engineDisplacement":"1198 CMQ" — the JSON-LD states it in cubic centimetres');
     }
 
     public function testTheNoveltyGateAndTheBudgetBoundTheFetch(): void

@@ -246,6 +246,7 @@ final readonly class VehicleEmailSource implements AcknowledgesMessages, CountsP
         $facts = [];
         $factsMake = $factsModel = $factsVersion = $factsGearbox = $factsTitle = null;
         $factsPrice = null;
+        $factsEngine = null;
         $factsHasPrice = false;
         $factsPattern = $this->definition->param('facts_pattern');
         if ($factsPattern !== null) {
@@ -268,6 +269,8 @@ final readonly class VehicleEmailSource implements AcknowledgesMessages, CountsP
                 $factsGearbox = isset($facts['gearbox']) ? VehicleFacts::gearbox($facts['gearbox']) : null;
                 $factsTitle = isset($facts['title']) ? trim($facts['title']) : null;
                 $factsPrice = isset($facts['price']) && $facts['price'] !== '' ? self::int($facts['price']) : null;
+                // A labelled engine line (CapCar's `Motorisation :`) — a STATED size, unlike prose.
+                $factsEngine = isset($facts['engine']) ? VehicleFacts::displacementLitres($facts['engine']) : null;
             }
         }
 
@@ -480,6 +483,7 @@ final readonly class VehicleEmailSource implements AcknowledgesMessages, CountsP
             gearbox: $factsGearbox ?? self::gearboxFromTitle($title),
             body: $body,
             observedAt: $message->sentAt(),
+            engineLitres: $factsEngine,
         );
     }
 
