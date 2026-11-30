@@ -140,7 +140,7 @@ file under `src/`, `config/` or `tests/` changes; step 7 may put a file under `t
 | 5 | Split tooling.md by scope | S | done | 8,411 → 4,350 chars; Composer, HOME/gpg, in-docker env, SSL_CERT_FILE to scoped toolchain.md; tenure-guard diagnosis to claude-config.md | .claude/rules/ |
 | 6 | expertise-core refresh (dedupes only) | S | skipped | developer 2026-11-30: repo-only, expertise-core untouched (one PHP 8.6 fact edit only) | - |
 | 7 | Budget guard | M | done | drift-scan S9 (ceiling 64,000, seam DRIFT_INSTRUCTION_MAX); test-drift-scan 27/0, 3 S9 cases seen red first, 2 sabotages redden | .claude/skills/scout-repair/drift-scan.sh, tests/test-drift-scan.sh |
-| 8 | Verify, land, fresh-session check | S | doing | zero-read probe: 8 counted files 145,991 chars (was 183.8k); live scoped-load probe DENIED by the permission engine, globs checked statically; fresh-session /context check is the developer's | - |
+| 8 | Verify, land, fresh-session check | S | doing | zero-read probe: 8 counted files 145,991 chars (was 183.8k); scoped load verified live in-session (Reads of Dockerfile, a Store file, bin/scout loaded toolchain, store, architecture; a .claude read loaded claude-config); fresh-session warning check is the developer's | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input

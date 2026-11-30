@@ -159,18 +159,6 @@ is fixed at `advisor()`, § Certification ladder).
   `Takieddine Messaoudi` that differs from the ruling's `Takieddine MESSAOUDI` is exactly the kind of
   near-match a glance passes over.**
 
-### § "Run everything in Docker" — what stays on the host, full text
-
-What stays on the host, and why: `tools/verify-deploy.sh` and `docker compose …` (they ARE the Docker
-client), `tools/backup-state.sh` (it copies the live `state/`, which the dev image masks so no test
-can write to the seen-set), the Claude hooks in `.claude/hooks/` (their `python3` is hook-protocol JSON
-plumbing, and a fail-open tripwire must not depend on the Docker daemon being up), and CI, which keeps
-`setup-php` on purpose: its PCRE2 is 10.42 against the image's 10.44, and that divergence is what caught
-the variable-length lookbehind (§ `.claude/rules/tests.md`). The image's PHP version is one build ARG
-(`PHP_VERSION`) shared by all three Dockerfile stages, so dev and the watchers cannot drift apart. A dev service lives in `compose.dev.yaml`
-under its own project name, never in `compose.yaml`: `tools/verify-deploy.sh` classifies every container
-carrying the watchers' project labels, and a redeploy runs `--remove-orphans`.
-
 ### tenure-guard — when the diagnosis fails (from `.claude/rules/tooling.md`)
 
   > **TWO THINGS THAT MAKE THE DIAGNOSIS ABOVE FAIL, both learned 2026-09-04 after three more

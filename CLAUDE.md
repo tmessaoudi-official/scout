@@ -418,7 +418,7 @@ What stays on the host: `tools/verify-deploy.sh` and `docker compose …`, `tool
 image masks the live `state/`), the Claude hooks in `.claude/hooks/` (a fail-open tripwire must not depend on
 Docker), and CI, which keeps `setup-php` on purpose (PCRE2 10.42 against the image's 10.44). One `PHP_VERSION`
 ARG serves all three Dockerfile stages; the dev service lives in `compose.dev.yaml` under its own project
-name, never in `compose.yaml`. Why each → `.claude/rules/claude-config.md`.
+name, never in `compose.yaml`. Why each → `.claude/rules/toolchain.md`.
 
 Build it once: `docker compose -f compose.dev.yaml build dev`. Command examples elsewhere in this repo
 that are written as a bare `php …` or `bash tests/…` mean `tools/in-docker.sh` of the same line.

@@ -9,7 +9,7 @@ paths:
 
 # scout gotchas — toolchain (the PHARs, the dev image, Composer)
 
-Moved verbatim from the unscoped `.claude/rules/tooling.md` on 2026-11-30 (`docs/plans/instruction-budget.plan.md`): these bite only while working on `tools/`, the Dockerfile, compose or CI. `tooling.md` keeps the operative line of each. New lessons about the toolchain go HERE.
+Moved verbatim from the unscoped `.claude/rules/tooling.md` on 2026-11-30 (`docs/plans/instruction-budget.plan.md`): these bite only while working on `tools/`, the Dockerfile, compose or CI. `tooling.md` keeps a pointer for the Composer entry; the in-docker `env` rule also stays always-loaded in CLAUDE.md § "Common workflows". New lessons about the toolchain go HERE.
 
 - **Composer cannot install anything here, and that shaped the toolchain.** The container's egress
   policy returns **403 on `codeload.github.com` and on `api.github.com/.../zipball`**, which is where
@@ -41,3 +41,15 @@ Moved verbatim from the unscoped `.claude/rules/tooling.md` on 2026-11-30 (`docs
   whose certificate is signed ONLY by a throwaway CA (`openssl s_server`): rc 0 with the overlay, rc 60 without. And a
   bogus `SSL_CERT_FILE` left `gpg --recv-keys` working, so dirmngr cannot be taught a proxy CA; that is why
   `tools/fetch-phar.sh` verifies against the keys committed at `tools/keys/` (`docs/plans/archive/cloud-readiness.plan.md` B).
+
+## From CLAUDE.md § "Run everything in Docker" (2026-11-30, the full text; CLAUDE.md keeps the summary)
+
+What stays on the host, and why: `tools/verify-deploy.sh` and `docker compose …` (they ARE the Docker
+client), `tools/backup-state.sh` (it copies the live `state/`, which the dev image masks so no test
+can write to the seen-set), the Claude hooks in `.claude/hooks/` (their `python3` is hook-protocol JSON
+plumbing, and a fail-open tripwire must not depend on the Docker daemon being up), and CI, which keeps
+`setup-php` on purpose: its PCRE2 is 10.42 against the image's 10.44, and that divergence is what caught
+the variable-length lookbehind (§ `.claude/rules/tests.md`). The image's PHP version is one build ARG
+(`PHP_VERSION`) shared by all three Dockerfile stages, so dev and the watchers cannot drift apart. A dev service lives in `compose.dev.yaml`
+under its own project name, never in `compose.yaml`: `tools/verify-deploy.sh` classifies every container
+carrying the watchers' project labels, and a redeploy runs `--remove-orphans`.
