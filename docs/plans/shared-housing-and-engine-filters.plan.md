@@ -135,7 +135,7 @@ Every change is code plus one config key per domain. Two ways back:
 | 6 | Car criteria + scorer + formatter, 3 sabotage cases | M | done | flag on the headline (ASSUMED); rollup drain records REJECT (AGREED); 4 sabotage cases | src/php/Car/, config/car/criteria.json, tests/sabotage-check.sh |
 | 7 | Car replay + live doctor on a throwaway DB | S | done | 7347 snapshots: 984 newly rejected, 423 queued rows leave the queue; live doctor not run (old image) | - |
 | 8 | Docs | S | done | Q42, ENGINEERING-NOTES section, rent.md + architecture.md lines | config comments, .claude/rules/, docs/ |
-| 9 | Gates, commit, redeploy, push, CI | S | todo | | - |
+| 9 | Gates, commit, redeploy, push, CI | S | done | c51a142: suite 5979 OK, PHPStan, drift-scan 0/0/0, 9 cases detected; redeployed, verify-deploy OK; first live car pass 23 rejects, all engine; CI 46481565184 success | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
