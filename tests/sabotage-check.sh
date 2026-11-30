@@ -1692,6 +1692,12 @@ run_sabotage "a §1 refusal --reopen can clear names no remedy" \
   src/php/Rent/Cli/SectionOneGate.php \
   's%private const REOPENABLE = \[self::ROUTE_OWN, self::ROUTE_TWIN\];%private const REOPENABLE = [];%'
 
+# A DOUBT IS NOT AN EXCLUSION: an UNDETERMINED twin waits for both routes to be judged together, and
+# a warning offering `--reopen` for it advertises clearing a doubt by hand, which nobody ruled.
+run_sabotage "an undetermined twin's warning offers --reopen" \
+  src/php/Rent/Cli/RentScout.php \
+  's%\$twin\[.tenure.\] === Tenure::UNKNOWN$%false%'
+
 # THE REMAINDER LINE COUNTS WHAT WAS ANNOUNCED, NEVER WHAT WAS QUEUED. A row the §1 gate removed
 # from the mail was still counted as drained, so the line went silent while that row sat in
 # `pendingLowScore()` for ever — this method's own documented guarantee, read backwards.

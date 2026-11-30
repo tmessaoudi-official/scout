@@ -63,8 +63,9 @@ final readonly class SectionOneGate
     public function __construct(private Store $store, private Dedup $dedup) {}
 
     /**
-     * THE ONE REMEDY A REFUSAL MAY NAME, for every surface that voices one (C2 round 5 in `Pipeline`;
-     * the drain's five warnings, developer choice 2026-11-30). `--reopen` clears the row's own and
+     * THE ONE REMEDY A REFUSAL MAY NAME, for every surface that names one (C2 round 5 in `Pipeline`;
+     * the drain's five warnings, developer choice 2026-11-30). The surfaces that name none — the
+     * rollup filters, the promotion veto, `Pipeline`'s doubt bin — promise nothing, so stay silent. `--reopen` clears the row's own and
      * twin readings and re-judges it. The GROUP and SAME-DWELLING vetoes live on ANOTHER row's
      * reading and are deliberately never cleared, so naming `--reopen` for them sends the operator
      * round a closed loop: re-refused on every pass under an instruction saying there is a way out.

@@ -660,10 +660,40 @@ final class RentScoutDigestTest extends TestCase
         Store::open($root . '/state/rent-watch.sqlite3')->recordTwin($key, Tenure::UNKNOWN, 'seloger', 3000);
 
         $channel = $this->delivering();
-        $this->scout($root, ['digest'], $channel);
+        $result = $this->scout($root, ['digest'], $channel);
 
         self::assertSame([], $channel->sent);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key));
+        // A DOUBT clears only when both routes are judged together again; `--reopen` would clear it by
+        // hand, and advertising that is a §1 choice nobody made, so this warning names no command.
+        $said = $result['out'] . $result['err'];
+        self::assertStringContainsString('rejugées ensemble', $said, 'it says what releases a doubt');
+        self::assertStringNotContainsString('--reopen=', $said, 'and offers no hand-clearing of a doubt');
+        self::assertStringNotContainsString('`scout --domain=rent reclassify` la revoit', $said);
+    }
+
+    /**
+     * WHAT `--reopen` DOES TO THE DRAIN'S OWN SHAPE: a queued MATCH (LLI, never notified) held by a
+     * PLS twin, which is the row the twin warning names `--reopen` for. The existing `--reopen` tests
+     * seed a stored REJECT, not this.
+     */
+    public function testReopenReleasesAQueuedMatchItsTwinVetoed(): void
+    {
+        $root = $this->tempRoot();
+        $key = $this->seedQueuedMatch($root, $this->queueable('inli', 'REOPEN-QUEUED'));
+        Store::open($root . '/state/rent-watch.sqlite3')->recordTwin($key, Tenure::PLS, 'seloger', 9000);
+
+        $reopen = $this->delivering();
+        $r = $this->scout($root, ['reclassify', '--reopen=' . $key], $reopen);
+        $drain = $this->delivering();
+        $d = $this->scout($root, ['digest'], $drain);
+
+        self::assertSame(0, $r['code'], $r['out'] . $r['err']);
+        self::assertSame([], $reopen->sent, '--reopen re-judges the row and sends nothing: it was a MATCH already');
+        $store = Store::open($root . '/state/rent-watch.sqlite3');
+        self::assertNull($store->twinTenure($key), 'the twin reading is cleared');
+        self::assertCount(1, $drain->sent, 'the next drain announces it: the veto that held it is gone');
+        self::assertTrue($store->wasNotifiedAs($key, 'MATCH'), 'and it leaves the queue as a delivered match');
     }
 
     /** The group veto is durable and cluster-wide: an excluded SIBLING stops the drain announcing the survivor. */
