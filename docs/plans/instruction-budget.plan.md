@@ -16,6 +16,7 @@ the global files are a follow-up. **This file is the plan; no move was made in t
 - [2026-11-30 15:17] ASSUMED (review): Also moved the standing-rulings list and the tenure-guard diagnosis blockquote (beyond the plan's block list) so the S9 ceiling has ~1.7k headroom; the phorj HOLD line and the tenure-guard reproduce paragraph stay always-loaded. Alternatives: stop at 146,985 with ~0.7k headroom.
 - [2026-11-30 15:17] ASSUMED (review): S9 ceiling is the repo's share, 64,000 characters, leaving the five global files ~2,300 of growth; MEMORY.md is outside the 150k count (pre-split 8-file total recomputes to 183.8k vs the warning's 183.0k; with MEMORY.md it would be 190.0k). Alternatives: a ceiling at today's size, or counting the global files when present.
 - [2026-11-30 15:17] ASSUMED (review): Edited tests/test-drift-scan.sh while the filtered ledger ran: the ledger runs only PHPUnit and executes tests/sabotage-check.sh, neither touched. Alternative: wait hours for EXIT=.
+- [2026-11-30 15:38] ASSUMED (review): Condensed always-loaded rule paragraphs beyond the plan's block list (the section-1 digest bullet, Mode and D-7, NOT authorised, the identity check, Redact, hard rules 5 and 7, the status line): every must/never clause stays in CLAUDE.md except the digest bullet's two and the LandlordRegistry properties, which now live in rent.md, whose paths cover DigestCause, Verdict, LandlordRegistry and the digest verb (src/php/Rent/**). Alternative: keep those paragraphs whole and accept ~0 headroom under S9.
 
 ## Formal Plan
 
@@ -140,7 +141,7 @@ file under `src/`, `config/` or `tests/` changes; step 7 may put a file under `t
 | 5 | Split tooling.md by scope | S | done | 8,411 → 4,350 chars; Composer, HOME/gpg, in-docker env, SSL_CERT_FILE to scoped toolchain.md; tenure-guard diagnosis to claude-config.md | .claude/rules/ |
 | 6 | expertise-core refresh (dedupes only) | S | skipped | developer 2026-11-30: repo-only, expertise-core untouched (one PHP 8.6 fact edit only) | - |
 | 7 | Budget guard | M | done | drift-scan S9 (ceiling 64,000, seam DRIFT_INSTRUCTION_MAX); test-drift-scan 27/0, 3 S9 cases seen red first, 2 sabotages redden | .claude/skills/scout-repair/drift-scan.sh, tests/test-drift-scan.sh |
-| 8 | Verify, land, fresh-session check | S | doing | zero-read probe: 8 counted files 145,991 chars (was 183.8k); scoped load verified live in-session (Reads of Dockerfile, a Store file, bin/scout loaded toolchain, store, architecture; a .claude read loaded claude-config); fresh-session warning check is the developer's | - |
+| 8 | Verify, land, fresh-session check | S | doing | zero-read probe: 8 counted files 145,991 chars (was 183.8k); scoped load verified live in-session (Reads of Dockerfile, a Store file, bin/scout loaded toolchain, store, architecture; a .claude read loaded claude-config); landed 5859bc7 + ed50ce1, pushed, CI ed50ce1 success (suite + guards, PHP 8.6.0, 5870 tests); fresh-session warning check is the developer's | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
