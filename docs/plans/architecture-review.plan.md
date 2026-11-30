@@ -345,7 +345,9 @@ move, one `advisor()` per gate):
     HTTP 302 (250 lines, 50 distinct ids), so Autohero read no new lot at all; its run log said `ok` with 4022 items
     throughout, because that count is the sitemap index, not lots read. Fixed by the same-lot redirect commit below.
     The 8c deployed first pass this row owed is now done. **Nightly:** scheduled run 2026-11-16 10:41Z on `d82ee70`
-    (contains `1136ca0` and `be34bde`), in progress at 11:09Z; its result is still to be recorded here.
+    (contains `1136ca0` and `be34bde`), in progress at 11:09Z. **Recorded 2026-11-30: that run SUCCEEDED** [Verified: `gh run list --event schedule`],
+    so the 8e-2 nightly condition is met and 8f may start. Every nightly since then except 11-20 and 11-28 is red on
+    one timing-out case: read `docs/plans/audit-2026-11-27.plan.md` F12 before trusting a nightly for 8f.
 - **8f** Store role interfaces (B-2, A-5, C-5 option 2): `SectionOneReadings`, `SeenSet`, `DigestQueue`,
   `DetailCache`, `CommuteCache`; `Store` implements them, consumers are typed to the role they use. No table moves.
 - **Ledger for 8e and 8f.** `PacedSource.php` and `Rent/Store/` are on CLAUDE.md's "run `sabotage-check.sh` after
