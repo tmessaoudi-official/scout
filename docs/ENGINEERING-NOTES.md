@@ -1916,4 +1916,7 @@ exempted from the reject, because the only one of 390 stored electric cards with
 Flexifuel mHEV the source labels electric, a real 1.0 L petrol engine. And the rent drain needed no change: it
 re-judges every queued MATCH with today's `CriteriaEngine`, so the one stored SeLoger colocation still pending
 (`Collocation bagenux proche métro 4`, a snapshot of 2.9 kB) is re-judged REJECT on colocation and left waiting
-with a warning, never announced.
+with a warning, never announced. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
+all 9 colocation-mentioning In'li rows were last sighted between 2026-08-28 and 2026-10-08, so none is still
+published, and a pass re-judges only what it sees (`reclassify` re-reads UNKNOWN tenures only, never these).
+A dry-run rollup's remainder counts a reject it would remove as leaving (round 2).

@@ -5008,6 +5008,10 @@ run_sabotage "rollup: a dry run records the re-judged REJECT anyway" \
   src/php/Car/Cli/CarScout.php \
   's%                    if (\$record) {%                    if (true) {%'
 
+run_sabotage "rollup: a dry run counts a reject it would remove as still waiting" \
+  src/php/Car/Cli/CarScout.php \
+  's%                    ++\$leaving;%                    $leaving = 0;%'
+
 run_sabotage "engine: a bare 3-digit power on a Motorisation line reads as a size" \
   src/php/Car/VehicleFacts.php \
   's%(?:cc|cmq|cm\\s\*(?:3|³))(?!\[a-z\])%(?:cc|cmq|cm\\s*(?:3|³))?(?![a-z])%'

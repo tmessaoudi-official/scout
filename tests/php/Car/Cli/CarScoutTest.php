@@ -346,17 +346,20 @@ final class CarScoutTest extends TestCase
     public function testAQueuedCarTodaysRulesRejectIsRecordedRejectedAndNeverAnnounced(): void
     {
         $key = $this->queueACarTheRulesNowReject();
+        $retry = $this->queueACarOverTheGate(); // a retry beside it, so the verb reaches its remainder line
         $channel = new CarRecordingChannel();
 
         $r = $this->scout(['--domain=car', 'rollup'], $channel);
 
-        self::assertSame([], $channel->sent, 'neither pushed nor rolled up');
+        self::assertSame([], array_filter($channel->sent, static fn ($n) => str_contains($n->title, 'Clio')), 'neither pushed nor rolled up');
+        self::assertTrue(\Scout\Car\VehicleStore::open($this->db)->wasNotified($retry), 'premise: the retry beside it was delivered');
         self::assertStringContainsString('re-jugée REJECT', $r['out'] . $r['err'], 'and the refusal is said out loud');
         self::assertFalse(\Scout\Car\VehicleStore::open($this->db)->wasNotified($key), 'nothing marked notified');
         // DEVELOPER RULING 2026-11-30: it LEAVES the queue. Left waiting, a re-judged reject sat at the
         // head of the oldest-first 50-car batch for ever (most such rows are never sighted again), and
         // the engine filter alone put 423 there: the rollup would have announced nothing new.
         self::assertSame(0, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'the verdict is recorded, the queue moves on');
+        self::assertDoesNotMatchRegularExpression('/(?<![0-9])[0-9]+ autre\\(s\\) en attente/', $r['out'] . $r['err'], 'a recorded reject is not counted as waiting');
 
         $again = $this->scout(['--domain=car', 'rollup'], new CarRecordingChannel());
         self::assertStringNotContainsString('re-jugée REJECT', $again['out'] . $again['err'], 'warned once, not on every rollup');
@@ -369,13 +372,17 @@ final class CarScoutTest extends TestCase
     public function testADryRunLeavesAQueuedCarTodaysRulesRejectInTheQueue(): void
     {
         $key = $this->queueACarTheRulesNowReject();
+        $this->queueACarOverTheGate(); // a retry beside it, so the verb reaches its remainder line
         $before = \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount();
 
         $r = $this->scout(['--domain=car', 'rollup', '--dry-run'], new CarRecordingChannel());
 
-        self::assertSame(1, $before, 'premise: the car is queued');
+        self::assertSame(2, $before, 'premise: both cars are queued');
+        self::assertStringContainsString('[RETRY]', $r['out'], 'premise: the verb got past its empty-batch return');
         self::assertStringContainsString('re-jugée REJECT', $r['out'] . $r['err'], 'the dry run still says what a real run would do');
         self::assertSame($before, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'and records nothing');
+        // Its remainder is the REAL run's: a car a real run removes is not "still waiting".
+        self::assertDoesNotMatchRegularExpression('/(?<![0-9])[0-9]+ autre\\(s\\) en attente/', $r['out'] . $r['err'], 'the dry run counts the reject as leaving');
         self::assertFalse(\Scout\Car\VehicleStore::open($this->db)->wasNotified($key));
     }
 

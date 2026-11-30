@@ -785,6 +785,7 @@ final readonly class CarScout
         $entries = [];
         $retries = [];
         $warnings = [];
+        $leaving = 0; // re-judged rejects a real run records: not "still waiting" on a dry run either
         $criteria = $this->criteria();
         $pushMin = $criteria->notify->pushMinScore;
         $scorer = new VehicleScorer();
@@ -832,6 +833,7 @@ final readonly class CarScout
                     if ($record) {
                         $store->recordVerdict($row['dedup_key'], $judged, $car);
                     }
+                    ++$leaving;
                     $warnings[] = sprintf(
                         '%s re-jugée %s aujourd\'hui (%s) — %s, jamais annoncée',
                         $row['dedup_key'],
@@ -853,7 +855,8 @@ final readonly class CarScout
             $entries[] = ['car' => $car, 'score' => $score, 'key' => $row['dedup_key']];
         }
 
-        return [$entries, $store->pendingRollupCount(), $warnings, $retries];
+        // Read AFTER the loop: on a real run the recorded rejects have already left the count.
+        return [$entries, $store->pendingRollupCount() - ($record ? 0 : $leaving), $warnings, $retries];
     }
 
     /**
