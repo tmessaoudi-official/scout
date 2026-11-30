@@ -1564,7 +1564,8 @@ final readonly class RentScout
                 if ($verdict->outcome === Outcome::REJECT) {
                     // DEVELOPER RULING 2026-11-30, the car drain's twin: today's criteria reject it,
                     // so the REJECT is recorded and the row leaves the queue, never announced. Left
-                    // waiting, it was warned about on every drain for ever: `reclassify` re-reads
+                    // waiting, it would hold a batch slot and be warned about on every drain that
+                    // reached it, for ever: `reclassify` re-reads
                     // UNKNOWN tenures only and cannot clear a LIBRE or LLI row. Written AFTER every
                     // §1 veto above, and §1-neutral: an outcome is not a tenure, and the pipeline
                     // rewrites it on the next sighting. A dry run records nothing.

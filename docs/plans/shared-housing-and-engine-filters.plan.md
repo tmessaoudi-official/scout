@@ -138,6 +138,7 @@ Every change is code plus one config key per domain. Two ways back:
 | 7 | Car replay + live doctor on a throwaway DB | S | done | 7347 snapshots: 984 newly rejected, 423 queued rows leave the queue; live doctor not run (old image) | - |
 | 8 | Docs | S | done | Q42, ENGINEERING-NOTES section, rent.md + architecture.md lines | config comments, .claude/rules/, docs/ |
 | 9 | Gates, commit, redeploy, push, CI | S | done | 6C fixes dfb5c52 (dry run records nothing, bare 3-digit cc needs a unit) and d0a73f8 (dry-run remainder), each redeployed and CI green; c51a142: suite 5979 OK, PHPStan, drift-scan 0/0/0, 9 cases detected; redeployed, verify-deploy OK; 23 cars newly REJECT after the redeploy, all on engine size, all previously MATCH (key diff 19:05 backup vs live, re-judged); CI 46481565184 success | - |
+| 10 | Rent low-score drain records a re-judged REJECT (AGREED 20:21) | S | done | 8a9ab09: suite 5988 OK, PHPStan clean, drift-scan 0/0/0, 1129 expressions apply, 3 new cases detected each reddening its own test; redeployed, verify-deploy OK, CI 46496597581 success; live `digest --dry-run` recorded nothing (Bagneux still MATCH, queue 1650, marker untouched). Bagneux is 884 rows deep: it leaves when the 08:00 floor reaches it (~18 days at ~50/day); both drains' first REAL run is the next 08:00 floor, uncertified live until then | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input

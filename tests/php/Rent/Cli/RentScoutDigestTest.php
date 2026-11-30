@@ -421,9 +421,10 @@ final class RentScoutDigestTest extends TestCase
 
     /**
      * A QUEUED MATCH TODAY'S RULES REJECT IS RECORDED REJECT AND LEAVES THE QUEUE (developer ruling
-     * 2026-11-30, the car drain's twin). Left waiting it was warned about on every drain for ever:
-     * `reclassify` re-reads UNKNOWN tenures only, so nothing could clear a LIBRE row. Measured on the
-     * live store: one row, a SeLoger « Collocation » queued before `exclude_shared_housing` existed.
+     * 2026-11-30, the car drain's twin). Left waiting it would hold a batch slot and be warned about
+     * on every drain that reached it, for ever: `reclassify` re-reads UNKNOWN tenures only, so nothing
+     * could clear a LIBRE row. Measured on the live store: one row, a SeLoger « Collocation » queued
+     * before `exclude_shared_housing` existed, 884 rows deep, so no drain had reached it yet.
      * A row the drain can still announce sits beside it, so the verb reaches its remainder line.
      */
     public function testAQueuedMatchTodaysRulesRejectIsRecordedRejectAndLeavesTheQueue(): void
