@@ -138,11 +138,12 @@ Every change is code plus one config key per domain. Two ways back:
 | 7 | Car replay + live doctor on a throwaway DB | S | done | 7347 snapshots: 984 newly rejected, 423 queued rows leave the queue; live doctor not run (old image) | - |
 | 8 | Docs | S | done | Q42, ENGINEERING-NOTES section, rent.md + architecture.md lines | config comments, .claude/rules/, docs/ |
 | 9 | Gates, commit, redeploy, push, CI | S | done | 6C fixes dfb5c52 (dry run records nothing, bare 3-digit cc needs a unit) and d0a73f8 (dry-run remainder), each redeployed and CI green; c51a142: suite 5979 OK, PHPStan, drift-scan 0/0/0, 9 cases detected; redeployed, verify-deploy OK; 23 cars newly REJECT after the redeploy, all on engine size, all previously MATCH (key diff 19:05 backup vs live, re-judged); CI 46481565184 success | - |
-| 10 | Rent low-score drain records a re-judged REJECT (AGREED 20:21) | S | done | 8a9ab09: suite 5988 OK, PHPStan clean, drift-scan 0/0/0, 1129 expressions apply, 3 new cases detected each reddening its own test; redeployed, verify-deploy OK, CI 46496597581 success; live `digest --dry-run` recorded nothing (Bagneux still MATCH, queue 1650, marker untouched). Bagneux is 884 rows deep: it leaves when the 08:00 floor reaches it (~18 days at ~50/day); both drains' first REAL run is the next 08:00 floor, uncertified live until then | - |
+| 10 | Rent low-score drain records a re-judged REJECT (AGREED 20:21) | S | done | 8a9ab09: suite 5988 OK, PHPStan clean, drift-scan 0/0/0, 1129 expressions apply, 3 new cases detected each reddening its own test; redeployed, verify-deploy OK, CI 46496597581 success; live `digest --dry-run` recorded nothing (Bagneux still MATCH, queue 1650, marker untouched). Bagneux is 884 rows deep: it leaves when the 08:00 floor reaches it (~18 days at ~50/day); both drains' first REAL run is the next 08:00 floor, uncertified live until then. Verified on a store copy with the 884 rows ahead marked done: `digest --dry-run` prints « serait retirée de la file, jamais annoncée », announces 49, remainder 716 (= 1650 − 884 − 49 − 1). 3a92a61 (comment-only in src/) rebuilt so the image postdates every build input; verify-deploy OK | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-- Plan approval (Large: hard stop before code).
+- Ratify or reject the ASSUMED (review) entries above, and Q42 (« idéal colocation » rejects by default).
+- A PAP row (`pap:id:…r465501912`) is held by a same-dwelling PLS veto and sits in every low-score batch; its warning points at `reclassify`, which cannot reach it. Recording it is a §1 decision, not taken here.
 ### Needs research
 ### Fragile
 - **A filter that rejects silently is invisible when it over-rejects.** Both replays must show their exact newly-rejected sets, and the rent replay must show its newly-kept set as well.
