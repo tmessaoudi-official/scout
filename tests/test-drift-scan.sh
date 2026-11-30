@@ -350,6 +350,26 @@ printf '{"test_cmd": "php tools/phpunit.phar"}\n' > "$s6/.claude/progress.json"
 check "S6 reports a bare host php in the progress adapter" \
   bash -c 'grep -qE "^P1 .*bare host .*progress\.json" <<<"$1"' _ "$(s6_out "$s6")"
 
+# ── S9: the always-loaded instruction budget (2026-11-30, docs/plans/instruction-budget.plan.md) ──
+# Claude Code warns once the instruction files a session loads pass 150,000 characters, and this repo
+# reached 183,000. CLAUDE.md and every rules file WITHOUT a `paths:` frontmatter loads at session start;
+# a scoped rules file does not. The ceiling has a seam (`DRIFT_INSTRUCTION_MAX`) so the cases stay small.
+s9="$work/s9"; r9="$s9/.claude/rules"; mkdir -p "$r9/sub"
+s9_out() { CLAUDE_PROJECT_DIR="$s9" DRIFT_INSTRUCTION_MAX=1000 bash "$scan" --quiet 2>&1 || true; }
+s9_fill() { python3 -c 'import sys; sys.stdout.write(sys.argv[1] * int(sys.argv[2]))' "$1" "$2"; }
+s9_fill a 400 > "$s9/CLAUDE.md"
+{ printf -- '---\npaths:\n  - "src/**"\n---\n\n'; s9_fill b 5000; } > "$r9/scoped.md"
+s9_fill § 500 > "$r9/unscoped.md"   # 500 characters, 1000 BYTES: a byte count would cross 1000
+check "S9 is silent under the ceiling, a large SCOPED rule ignored and multibyte text counted in characters" \
+  bash -c '! grep -q "instruction budget" <<<"$1"' _ "$(s9_out)"
+s9_fill c 200 > "$r9/sub/deeper.md"
+check "S9 reports CLAUDE.md and the unscoped rules over the ceiling, a nested rules file counted too" \
+  bash -c 'grep -qE "^P1 .*instruction budget.*1100" <<<"$1"' _ "$(s9_out)"
+rm "$r9/sub/deeper.md"
+{ printf -- '---\npaths:\n  - "src/**"\n\n'; s9_fill d 300; } > "$r9/scoped.md"   # never closed
+check "S9 counts a rules file whose frontmatter never closes as always-loaded (it loads at session start)" \
+  bash -c 'grep -qE "^P1 .*instruction budget.*scoped\.md" <<<"$1"' _ "$(s9_out)"
+
 printf '\n  %d passed, %d failed\n' "$pass" "$fail"
 
 if (( fail )); then

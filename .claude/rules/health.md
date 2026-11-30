@@ -162,3 +162,12 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   new lot, and dead lots are retried on every one, so it warns on each quiet pass and `clearAlerts()` sends a recovery
   at the next burst. Stated cost: a template change in a quiet period warns only once unread lots reach the budget.
   Rent detail hydration has a similar shape and is not covered (`docs/plans/lot-budget-starvation.plan.md`).
+
+
+## Moved from CLAUDE.md on 2026-11-30 (instruction budget)
+
+Verbatim from `CLAUDE.md` (`docs/plans/instruction-budget.plan.md`); the heading there keeps a one-line index. A "§" reference below names a `CLAUDE.md` section.
+
+### Status narrative — the daily floor (from the CLAUDE.md intro)
+
+- **Q34 closed in all three paths (2026-08-26).** The daily floor is `Core/DigestSchedule`, its marker `state/rent-digest.txt` is written only after the channel confirms; it is silent on a day with nothing pending, runs under `--watch` only, and its drain is SHARED with `digest`. A measured number was once attached to an invented cause (PHP and `TZ`): read the entrypoint before accusing the runtime.

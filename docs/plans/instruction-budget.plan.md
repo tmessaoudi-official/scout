@@ -13,6 +13,9 @@ the global files are a follow-up. **This file is the plan; no move was made in t
 - [2026-11-16 19:47] ASSUMED (review): Keep a one-line inventory of the six hook/agent basenames in CLAUDE.md so drift-scan S3 stays green, rather than teaching S3 to read the new rules file. Alternative: edit drift-scan S3 and tests/test-drift-scan.sh.
 - [2026-11-30 14:22] AGREED: Repo files only, expertise-core untouched: step 6 is skipped, narrowing the 2026-11-16 entry; accept the measured ~147k (wc -m) with the step-7 budget guard instead of the 145k target (developer chose 'Accept ~147k + guard', 2026-11-30).
 - [2026-11-30 14:22] AGREED: Ratified both 2026-11-16 ASSUMED entries: triggers stay always-loaded; a six-basename inventory line stays in CLAUDE.md for drift-scan S3 (developer, 2026-11-30).
+- [2026-11-30 15:17] ASSUMED (review): Also moved the standing-rulings list and the tenure-guard diagnosis blockquote (beyond the plan's block list) so the S9 ceiling has ~1.7k headroom; the phorj HOLD line and the tenure-guard reproduce paragraph stay always-loaded. Alternatives: stop at 146,985 with ~0.7k headroom.
+- [2026-11-30 15:17] ASSUMED (review): S9 ceiling is the repo's share, 64,000 characters, leaving the five global files ~2,300 of growth; MEMORY.md is outside the 150k count (pre-split 8-file total recomputes to 183.8k vs the warning's 183.0k; with MEMORY.md it would be 190.0k). Alternatives: a ceiling at today's size, or counting the global files when present.
+- [2026-11-30 15:17] ASSUMED (review): Edited tests/test-drift-scan.sh while the filtered ledger ran: the ledger runs only PHPUnit and executes tests/sabotage-check.sh, neither touched. Alternative: wait hours for EXIT=.
 
 ## Formal Plan
 
@@ -130,20 +133,18 @@ file under `src/`, `config/` or `tests/` changes; step 7 may put a file under `t
 <!-- progress-block v1 -->
 | # | Step | Size | State | Evidence | Files |
 |---|------|------|-------|----------|-------|
-| 1 | Dedupe always-loaded repeats | S | todo | - | CLAUDE.md |
-| 2 | CLAUDE.md reference blocks to path-scoped rules | M | todo | - | CLAUDE.md |
-| 3 | History and rationale to ENGINEERING-NOTES | M | todo | - | CLAUDE.md, docs/ENGINEERING-NOTES.md |
-| 4 | Architecture detail and guard-test comments | S | todo | - | CLAUDE.md, docs/ARCHITECTURE.md |
-| 5 | Split tooling.md by scope | S | todo | - | - |
-| 6 | expertise-core refresh (dedupes only) | S | todo | - | - |
-| 7 | Budget guard | M | todo | - | - |
-| 8 | Verify, land, fresh-session check | S | todo | - | - |
+| 1 | Dedupe always-loaded repeats | S | done | ENGINEERING-NOTES heading list → one `grep` pointer; status digests rewritten as one index line (uncommitted) | CLAUDE.md |
+| 2 | CLAUDE.md reference blocks to path-scoped rules | M | done | 76,401 → 42,653 chars; verbatim moves to rent, health, tests, architecture, store, claude-config; 17 unmatched pre-split lines all deliberate rewrites (uncommitted) | CLAUDE.md, .claude/rules/ |
+| 3 | History and rationale to ENGINEERING-NOTES | M | done | rerouted: the history went to the scoped rules of its area (loads where it applies), ENGINEERING-NOTES untouched | CLAUDE.md |
+| 4 | Architecture detail and guard-test comments | S | done | to the new scoped `.claude/rules/architecture.md` (src, config, bin), not docs/ARCHITECTURE.md | CLAUDE.md |
+| 5 | Split tooling.md by scope | S | done | 8,411 → 4,350 chars; Composer, HOME/gpg, in-docker env, SSL_CERT_FILE to scoped toolchain.md; tenure-guard diagnosis to claude-config.md | .claude/rules/ |
+| 6 | expertise-core refresh (dedupes only) | S | skipped | developer 2026-11-30: repo-only, expertise-core untouched (one PHP 8.6 fact edit only) | - |
+| 7 | Budget guard | M | done | drift-scan S9 (ceiling 64,000, seam DRIFT_INSTRUCTION_MAX); test-drift-scan 27/0, 3 S9 cases seen red first, 2 sabotages redden | .claude/skills/scout-repair/drift-scan.sh, tests/test-drift-scan.sh |
+| 8 | Verify, land, fresh-session check | S | doing | zero-read probe: 8 counted files 145,991 chars (was 183.8k); live scoped-load probe DENIED by the permission engine, globs checked statically; fresh-session /context check is the developer's | - |
 <!-- /progress-block -->
 ### Blocked
 ### Needs input
-- Step 7: the guard as a new drift-scan section (`.claude/` only, keeps the STANDARD carve-out but
-  needs a `tests/test-drift-scan.sh` case) or as a standalone `tests/` script. Default if unanswered:
-  a drift-scan section plus its test case.
+- Step 8: open a fresh session here and confirm no instruction-size warning, and that `/context` → Memory files lists 8 startup files (+ MEMORY.md).
 - Follow-up outside this plan: the global side is 83.3k of the 183.4k (`~/.claude/CLAUDE.md` 67.0k,
   `BLAST-RADIUS.md` 10.0k); trimming it helps every project and is its own session in `~/.claude`.
 ### Needs research

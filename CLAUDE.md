@@ -15,31 +15,19 @@ The full specification is [`spec/PROJECT_BRIEF.md`](spec/PROJECT_BRIEF.md). It i
 for the product, and **every constraint in it is a ruling**, not a draft to be improved on. Read it
 before touching anything under `src/`.
 
-Status (rewritten 2026-10-02 — the earlier paragraph still said a network adapter was missing): the rent, car
-and job domains all run, deployed as three watchers (rent-scout, car-scout, job-scout). Eight rent sources are
-live (polled institutional landlords plus private-portal alert emails over IMAP); the store is schema v12; the
-corpus is 154 cases (`tests/fixtures/rent/tenure/corpus.json`); the rent code lives under `src/php/Rent/`
-(`Core`, `Config`, `Adapters`, `Store`, `Enrich`, `Notify`, `Cli`), generic pieces under `src/php/Core/`,
-`src/php/Adapters/` and `src/php/Config/`. CI runs the suite on every push and a six-shard sabotage ledger
-nightly. Open inputs, not code: AL'in (needs a DevTools cURL capture — hard rule 1) and AutoScout24 (no alert
-has ever arrived). History and per-feature records: `docs/ENGINEERING-NOTES.md`.
+Status: the rent, car and job domains run as three watchers (rent-scout, car-scout, job-scout); eight rent
+sources are live; the store is schema v12; the corpus is 154 cases. Open inputs, not code: AL'in (needs a
+DevTools cURL capture — hard rule 1) and AutoScout24 (no alert has ever arrived). History and per-feature
+records: `docs/ENGINEERING-NOTES.md`; the full status paragraph → `.claude/rules/architecture.md`.
 
 `scout --domain=rent doctor`, `scout --domain=rent dump`, `scout --domain=rent run --once/--seed`, `scout --domain=rent test-notify`, `scout --domain=rent digest` and
 `scout --domain=rent reclassify` all work end to end today.
 
-**Status narrative — the dated rulings, one line each** (the full text moved verbatim to
-[`docs/ENGINEERING-NOTES.md`](docs/ENGINEERING-NOTES.md) § "Status narrative moved out of CLAUDE.md (2026-10-02)" — read the matching entry before changing the behaviour it describes):
-
-- **Q34 closed in all three paths (2026-08-26).** The daily floor is `Core/DigestSchedule`, its marker `state/rent-digest.txt` is written only after the channel confirms; it is silent on a day with nothing pending, runs under `--watch` only, and its drain is SHARED with `digest`. A measured number was once attached to an invented cause (PHP and `TZ`): read the entrypoint before accusing the runtime.
-- **`digest` announces an evidence-less row, `reclassify` skips one** (2026-08-23) — they look symmetrical and are not. `reclassify` judges on the v7 snapshot alone, and `--since` is refused until a classifier-version column exists.
-- **CI (2026-08-19/22):** a red nightly opens a GitHub issue and a green one closes every open ledger issue again, both pinned by `tests/test-ci-workflow.sh`; the ledger is sharded six ways (`SABOTAGE_SHARD=<i>/<n>`, refuses a spec that selects nothing), with its own `sabotage-alert` job. `run --watch` is paced by `Core/Pacer` and survives a failing pass.
-- **In'li is the first live source (2026-08-19)**: the `html` adapter (`HtmlSource` + `Selector`), `page_param` walks pages and `total_selector` checks the walk against the count the page states.
-- **Cityloger is the first source needing a second request (2026-08-21)**: its card carries no tenure, so `detail_map` reads the listing's detail page; the detail gate is the CACHE, not a predicate; a detail map's selectors must address the LISTING, never the page; `{page}` may appear inside `url`.
-- **Excluded vocabulary appears as ordinary French on eligible listings** (`plus`, `au plus près`, `bailleur social`): three fixes so far.
-- **A yield claim needs a date, and one source's measurement is never the tree's** (Cityloger 0 matches, 2026-08-22): `scout --domain=rent run --seed -v --source=<name>` on a throwaway `RENT_SCOUT_DB` prints every rejection with its reason.
-- **The notification carries postcode, departement, floor and lift (2026-08-22)** — hard rule 9 at the display layer: floor 0 is real, an unmentioned lift is `null`, not "sans ascenseur".
-- **Amenities ride the same line (Track 7, 2026-09-08), display only** — it rejects and scores nothing; the line reaches the digest and the rollup through `contextBits()`/`digestLine()`; the departement deliberately does not travel; reach figures are true of one bin on one day only, and the drain order is least-recently-sighted first, a starvation shape.
-- **Individual heating is penalised (Track 7-A, 2026-09-08)**: electric −35, gas −20, mode-stated-without-energy −20, stacking; the negation is read first; an unstated energy takes the base penalty only. Stated cost: `chauffage` reaches the stored text of only three of the eight sources.
+**Status narrative — the dated rulings** (full text: [`docs/ENGINEERING-NOTES.md`](docs/ENGINEERING-NOTES.md)
+§ "Status narrative moved out of CLAUDE.md (2026-10-02)"). Their one-line digests moved on 2026-11-30 into the
+path-scoped rules of the code each describes: `.claude/rules/rent.md` (eight), `.claude/rules/health.md` (the
+Q34 daily floor) and `.claude/rules/tests.md` (CI and the nightly). Read the matching entry before changing
+the behaviour it describes.
 
 ## Engineering notes — moved to docs
 
@@ -47,41 +35,14 @@ The dated engineering records that filled 1,554 lines of this file were moved ve
 [`docs/ENGINEERING-NOTES.md`](docs/ENGINEERING-NOTES.md) on 2026-09-28 (review-remediation 5.4), per the
 boundary test at the top of this file. Each records why
 the code is shaped the way it is, usually after a defect — **read the matching note before changing the
-behaviour it describes.** Sections:
+behaviour it describes.** Its sections are its headings (`grep -n '^##' docs/ENGINEERING-NOTES.md`); the
+last, § "Status notes accreted after the transit section", holds seloger (source #5), the car and job domains,
+Q27 liveness, the test seams, the Q36 flood guard and the closed sabotage gaps.
 
-- § "Status narrative moved out of CLAUDE.md (2026-10-02)"
-- § "Detail hydration — the cache is the gate (2026-08-23)"
-- § "The push gate — a match under the line waits for the rollup (A5, 2026-09-05)"
-- § "The email-alert path — four defects, all found by one real message (2026-08-25)"
-- § "A title is a position, never a vocabulary (2026-08-26)"
-- § "An extraction that fails is only visible where something counts it (F27, 2026-09-01)"
-- § "Bien'ici — source #6, and it disagrees with SeLoger on almost every decision (2026-08-25)"
-- § "leboncoin — source #7, and the first HTML-only alert (2026-08-26)"
-- § "PAP — source #8, and the numeric twin of the title lesson (2026-08-26)"
-- § "Transit enrichment — the last empty layer, and the curve that had to be measured (2026-08-26)"
-- § "Status notes accreted after the transit section" — seloger (source #5), the car domain and its sources, the brand lists,
-  the job domain, Q27 liveness, `--source` force-runs, `fixture_demo`, the test seams, the Q36 flood guard, the
-  closed sabotage gaps and questions, leboncoin's first alert, the `plafonds` figures.
+Standing rulings recorded there and nowhere else in this file (the `!!` threshold 50, `push_min_score` 55, commute
+OFF except on the developer's machine, the personal mailbox, `brand_avoid` stems, auction urgency and hail, the
+job no-HTML warning) → `.claude/rules/architecture.md` § "Standing rulings". The one that binds before any file is read:
 
-Standing rulings and hazards recorded there and nowhere else in this file (quoted anchors, not line numbers):
-
-- **A §1 residual on `seloger`** (`mixed_tenure: false`) — § Status notes, *"A §1 RESIDUAL, stated rather
-  than left to be discovered"*: what the tier-2 label rules catch, and what they do not.
-- **Rent `high_priority_score` (the `!!` marker) is 50** (developer ruling, 2026-08-26) — § "Detail hydration", *"So the
-  threshold is **50**"*.
-- **Keep the score weights; rent `push_min_score` is 55** (developer ruling) — § "The push gate", *"Rebalancing
-  was offered and **declined**"*.
-- **Commute is a score component, never a disqualifier** (developer ruling) — § "Transit enrichment". It is
-  **OFF everywhere except the developer's machine**: the activation is a personal address in the gitignored
-  `config/rent/criteria.local.json` (*"Commute is OFF everywhere"*).
-- **The alert mailbox is the developer's personal one** and its `from` filter is doing real work — § Status
-  notes, *"The mailbox is the developer's personal one"*.
-- **`brand_avoid` is a list of STEMS, not of makes** (developer ruling, 2026-09-01) and **favoured takes the whole
-  brand share** (developer ruling, 2026-09-08) — § Status notes.
-- **`Car/AuctionUrgency` pushes a lot closing before the next rollup whatever its score; hail is a score
-  PENALTY, never a reject** (developer rulings, 2026-09-25) — § Status notes.
-- **A job alert with no HTML part is WARNED about by date on every pass** (developer ruling, 2026-09-25) —
-  § Status notes.
 - **`src/phorj/` is ON INDEFINITE HOLD** (developer ruling, 2026-08-19) — do not start it; § Status notes.
 
 ---
@@ -105,16 +66,10 @@ Concretely, when working in this repo:
 - If the classifier's confidence is `< 0.6` **and** the source is known to mix social and intermediate
   stock → tenure is `UNKNOWN`, and the listing goes to the low-priority *"à vérifier"* digest. It must
   **never** be emitted as a match.
-- **THE DIGEST HAS TWO ENTRANCES NOW, AND ITS TITLE MAY ONLY CLAIM THE ONE EVERY ENTRY EARNED.**
-  Track 1f's price-per-m² plausibility branch sends a listing whose rent and surface do not describe
-  the same dwelling — typically `LLI` at FULL confidence — into the same bin, so the rollup title
-  *"N annonce(s) au régime indéterminé"* asserted as doubtful a regime the classifier had settled.
-  `Core/DigestCause` is the discriminator and `Verdict::digest()` takes it with **no default**, so a
-  third route cannot inherit the §1 clause by omission. One entry that did not earn the clause
-  removes it for the whole batch: the entry bodies still carry every reason, so it says less rather
-  than something untrue. `scout digest` reads the cause off the STORED tenure — never re-forming a
-  verdict — and answers `OTHER` rather than naming the price branch, because the store records that
-  a row is not a tenure doubt and nothing about which route it was.
+- **The digest has two entrances (a tenure doubt, and Track 1f's price-per-m² branch), so its title may only
+  claim the clause EVERY entry earned.** `Core/DigestCause` is the discriminator and `Verdict::digest()` takes
+  it with **no default**, so a third route cannot inherit the §1 clause by omission. Detail →
+  `.claude/rules/rent.md` § "§1 — the digest's two entrances".
 - Bias every ambiguous decision toward *not notifying*. A missed listing is annoying; a
   social-housing false positive makes the tool untrustworthy, which is worse.
 - Never weaken a classifier test to make a change pass. If a fixture goes red, the classifier
@@ -145,30 +100,19 @@ premise"* escape. Protocol: the global `/ask-human` skill, § "Question quality"
 (mandatory cases, a worked example): `.claude/skills/scout-ask-human/SKILL.md` (renamed from
 `ask-human` 2026-08-18 — a repo skill may not share a global skill's name).
 
-**Mode — the global `~/.claude/CLAUDE.md` § Mode decides what stops** (developer rulings 2026-09-27).
-The mode is a property of the ask-human gate family (`ah`) for this tree, NOT of this file: read it with
-`bash ~/.claude/bin/project-state.sh --tier 0 | jq -r .identity.mode` or `/next` (the SessionStart
-banner prints a `▸ MODE:` line in every mode, but it is not guaranteed to reach the model's context; it
-did not on 2026-11-15) — never from prose here, which goes stale on the next `/gates-bypass --run|--spec`
-(this paragraph claimed autonomous while the tree read `spec`, found 2026-11-15). In **spec** mode the
-size gate and the plan gate ask; the per-gate tier question does not (advisor-only ruling, § Certification
-ladder). In **both** modes a mid-task ambiguity takes the
-recommended option and is logged as `ASSUMED (review)` in the plan's Decisions Log (D-7 below holds in
-both); in **autonomous** mode the size and plan are also announced and built without stopping.
-Confident picks (`cf`), when armed, replace the mid-task rule in either mode (global § Mode). In BOTH
-modes phase markers, evidence grades and the Rule 6 table still show (output parity), and both still
-stop for the cases in § "When a question is
-mandatory here" of that skill — a user-visible product decision, anything that would weaken an invariant
-below, a destructive step. **Never ask whether
+**Mode — the global `~/.claude/CLAUDE.md` § Mode decides what stops** (developer rulings 2026-09-27,
+2026-11-15). The mode belongs to the `ah` gate family for this tree: read it with
+`bash ~/.claude/bin/project-state.sh --tier 0 | jq -r .identity.mode` or `/next`, never from prose here. In
+**spec** mode the size and plan gates ask; the per-gate tier question does not (§ Certification ladder). In
+**both** modes a mid-task ambiguity takes the recommended option, logged `ASSUMED (review)` in the plan's
+Decisions Log (D-7 overrides the global spec row here); confident picks (`cf`), when armed, replace that
+rule; output parity holds. Both still stop for `/scout-ask-human`'s mandatory cases — a user-visible
+product decision, anything that would weaken an invariant below, a destructive step. **Never ask whether
 to weaken the social-housing exclusion** — ask *how* to satisfy it.
 
-**No interrupts mid-task; one closing question** (developer ruling, 2026-10-08, D-7). Routine work runs
-without stopping, but a turn that finishes its work closes with ONE `AskUserQuestion` ("what next?"),
-per the global § Mode table, never with a prose offer such as "say which to fix". If a keep-going
-toggle is later armed for this tree, the global § Mode exception applies and the toggle wins. **D-7
-holds in BOTH modes** (developer ruling, 2026-11-15): in spec mode it overrides the global spec row for
-a mid-task ambiguity; the size and plan gates and the mandatory cases above still ask (the per-task tier
-is fixed at `advisor()`, § Certification ladder).
+**No interrupts mid-task; one closing question** (D-7, 2026-10-08, both modes): a turn that finishes its
+work closes with ONE `AskUserQuestion` ("what next?"), never a prose offer; an armed keep-going toggle wins.
+Full text of both rulings → `.claude/rules/claude-config.md`.
 
 Every unanswered question is also written to `docs/OPEN-QUESTIONS.md` with the default that applies if
 it stays unanswered. A question asked only in chat is lost at the next session.
@@ -204,81 +148,35 @@ higher one:
 5. **Source default** — lowest confidence, used only when nothing else fires. An **absent** signal must
    *lower* confidence, never silently inherit `default_tenure` at full confidence.
 
-**Tier 5 has a substitution in front of it: `Core/LandlordRegistry` (2026-09-01, `dede8ac`).** It is
-not a sixth tier — it changes *whose* default tier 5 reads. A private-portal card whose advertiser
-names itself a bailleur is judged with **that landlord's** profile rather than the portal's, because
-a flat advertised by CDC Habitat on SeLoger is CDC Habitat's stock whichever window it is seen
-through. Four things about it are load-bearing, and none is obvious from the call site:
-
-- **It only ever tightens.** `stricterOf()` combines the portal's profile with the landlord's and
-  keeps the more restrictive; a landlord cannot make a source *less* careful than its own block.
-- **The input is a per-source `advertiser_pattern` regex.** A source that configures none gets no
-  substitution, so this narrows the SeLoger §1 residual rather than closing it — an anonymous
-  advertiser is exactly as exposed as before.
-- **A broken pattern is silent in the §1 direction**, which is why it joined the load-time
-  compile-check: `@preg_match` neither warns nor throws, the advertiser comes back `null`, the card
-  keeps the portal's own profile, and a landlord-advertised card on a `mixed_tenure: false` portal is
-  notified as `LIBRE` again — the exact hole this class closes, re-opened by a typo.
-- **`effectiveProfile()` returns the unknown-landlord profile directly for a recognised landlord with
-  no source block**, skipping `stricterOf()`. That is safe *only* because an excluded `default_tenure`
-  is refused at load; the dependency is real and was unstated until the C2 round-1 panel named it.
+**Tier 5 has a substitution in front of it: `Core/LandlordRegistry`** (2026-09-01, `dede8ac`). It is not a
+sixth tier: a private-portal card whose advertiser names itself a bailleur is judged with **that landlord's**
+profile, and it **only ever tightens** (`stricterOf()`). Its four load-bearing properties (the per-source
+`advertiser_pattern`, a broken pattern being silent in the §1 direction, `effectiveProfile()`'s shortcut and
+the load-time refusal it depends on) → `.claude/rules/rent.md` § "LandlordRegistry".
 
 ---
 
 ## Architecture
 
-Single repo, **two languages**, layered, with **adapters as the only site-specific code**.
+Single repo, **two languages** (developer ruling 2026-08-06; the phorj twin of the pure core is ON INDEFINITE
+HOLD, § "Engineering notes"), layered, with **adapters as the only site-specific code**. PHP is **8.6** (NTS),
+no runtime dependencies, PSR-4 `Scout\` → `src/php/`; the runner is PHPUnit's official PHAR (`README.md`
+§ Getting started). One line per layer; the full table, the `Source` interface and its health contract moved
+on 2026-11-30 to `.claude/rules/architecture.md` (loads when you read `src/**`, `config/**` or `bin/**`):
 
-Two languages because the developer ruled 2026-08-06: *"do it in both phorj and php so i can test
-phorj lift and transpile"*. So the tree is `src/<lang>/`, and the spec's single-language `src/core/`
-is amended accordingly. The **pure core** — `models`, `tenure`, `criteria`, `dedup` — is written
-twice and diffed fixture-by-fixture against one shared corpus. Everything that touches IMAP, HTTP,
-SQLite or SMTP stays PHP-only: phorj refuses to transpile those domains, so a whole-app port is
-impossible by design rather than by omission (`docs/PHORJ-REQUIREMENTS.md`).
+- `src/php/Cli/` — `Scout`, the `--domain=<slug>` dispatcher, which NEVER defaults: `bin/scout --domain=rent|car|job …`
+- `src/php/Core/` — what no domain owns; `RunStore` holds the run log and health, and
+  `SourceHealthService::of($source, $now)` (a required clock) is the ONLY way to read a source's health
+- `src/php/Rent/`, `src/php/Car/`, `src/php/Job/` — the three domains; their SQLite stores are PHP-only
+- `src/php/Adapters/` and `src/php/Rent/Adapters/` — the ONLY site-specific code
+- `config/<domain>/` — `criteria.json` + `sources.json`, **JSON, not YAML** (Q22); `_`-prefixed keys are
+  comments, any other unknown key is a validation error; a gitignored `criteria.local.json` overrides
+- `tests/fixtures/<domain>/<source>/` — frozen payloads, offline, no network in CI;
+  `tests/fixtures/rent/tenure/corpus.json` is language-neutral
 
-| Layer | Path | Responsibility |
-|---|---|---|
-| Entry point | `src/php/Cli/` | `Scout` — the `--domain=<slug>` dispatcher, which NEVER defaults — plus `Domains` (the registry: a new domain is one entry), `WatchLoop`, `ChannelFactory`. `bin/scout --domain=rent …` / `--domain=car …` / `--domain=job …` |
-| Core (generic) | `src/php/Core/` | What no domain owns: `Text`, `Whitespace` (a Unicode-aware `trim()`), `Redact` (masks secrets in adapter error text), `RecoverableForms` (the ONE decode cascade the fixture scrubber and its CI guard share), `Pacer`, `Heartbeat`, `health` (`SourceHealth` + `SourceStatus`), `SourceHealthService` (a source's health in one place: the run log's verdict escalated by its own `PatternMissLog`; the ONLY way to read a source's health since step 8e-2 — `of($source, $now)` takes a required clock; the ports carry `patternMisses()` and `feedSilentDays()`, behind the `SourceHealthReader` seam the pipelines accept), **`RunStore`** (the run log, health verdicts, feed silence and alert cooldowns — see below), `Offline`, `SameFilterWarning` (every card of a source failing one filter), `MalformedText`, `MutableByDesign`, and the Notify channels/transports |
-| Rent domain | `src/php/Rent/{Core,Config,Adapters,Store,Enrich,Notify,Cli}/` · later `src/phorj/core/` | Everything housing-bound: `models`, `tenure` (the classifier), `criteria` (score + hard disqualifiers), `dedup`, the SQLite store, the field maps and source contract, transit enrichment, the rent formatter and `Cli/RentScout` |
-| Car domain | `src/php/Car/` | The vehicle twin — `Vehicle*` listing, classifier, criteria, scorer, store, sources, pipeline, formatter — and `Cli/CarScout` |
-| Job domain | `src/php/Job/` | The job twin — `JobListing`/`JobSnapshot`, `JobClassifier`, `JobCriteria`(+`Loader`), `JobScorer`, `JobStore` (composes `Core/RunStore`), `JobEmailSource`, `JobDigestEmailSource`, `JobPipeline`, `JobFormatter` — and `Cli/JobScout`. Deployed as `job-scout` since 2026-09-14 |
-| Store | `src/php/Rent/Store/` | SQLite seen-set, price history and the schema-v4 cross-portal `group_key`. The run log and health are DELEGATED to `Core/RunStore`, which it composes on its own PDO handle. **PHP-only** — it touches a database, so phorj will not transpile it. |
-| Notify | `src/php/Core/Notify/` | One module per channel. Every notification carries `score` + human-readable `reasons[]`. |
-| Adapters | `src/php/Adapters/` (generic: `Http/*`, `Mail/*`, `SourceError`, `FeedFreshness`) · `src/php/Rent/Adapters/` (the `Source` interface, `http_json`, `html`, `email_alert` (IMAP), `browser` (Playwright, opt-in), `sites/` for per-site overrides) | Site-specific code lives ONLY here |
-| Enrich | `src/php/Rent/Enrich/` | `transit` (IDFM / PRIM door-to-door commute), `geo` (commune → INSEE code, coords) |
-| Config | `config/<domain>/` — `config/rent/`, `config/car/`, `config/job/` | `criteria.json` (user criteria), `sources.json` (source definitions + field maps) — both committed. **JSON, not YAML** — ruled 2026-08-07 (Q22): no `ext-yaml` here and no way to install one. `_`-prefixed keys are comments; any other unknown key is a validation error. A gitignored `criteria.local.json` overrides field-by-field |
-| Fixtures | `tests/fixtures/<domain>/<source>/` | Frozen HTML/JSON payloads, and frozen `.eml` alerts for an `email_alert` source. Parser tests run **offline**. No network in CI. |
-| Classifier corpus | `tests/fixtures/rent/tenure/corpus.json` | **Language-neutral.** Read by both implementations — that shared file is what makes the differential test mean anything. |
-
-PHP is **8.6** (NTS), no runtime dependencies, PSR-4 `Scout\` → `src/php/`. The test runner is
-PHPUnit's official PHAR, not a Composer dev dependency — see `README.md` § Getting started for why.
-
-Every source implements the same interface — no exceptions:
-
-```
-name: string
-family: 'institutional' | 'private'
-defaultTenure: Tenure | null    # hint only, the classifier still runs
-fetch() -> RawListing[]
-patternMisses() -> PatternMissLog   # what the source counted; read by SourceHealthService
-feedSilentDays() -> int | null      # its own FEED_SILENT threshold, null = the store's global one
-```
-
-A source no longer reports its own health (step 8e-2): `SourceHealthService::of($source, $now)`
-computes every source's verdict from the run log, the source's miss log and its threshold, with a
-clock the type system requires.
-
-**Adding a source must be config-only in the common case.** A bespoke adapter under
-`src/php/Adapters/sites/` is the fallback, not the default path — if you find yourself writing code there,
-say why config was not enough. Use the `/add-source` skill. **That directory does not exist**, and
-saying so is the point rather than a footnote: eight sources have been onboarded and not one has
-needed it, so the sentence above describes a door nobody has had to open. Create it when a source
-genuinely forces bespoke code, and treat having to as the finding.
-
-`prototype/scout.py` is **not the architecture.** It is superseded reference material. Findings *about*
-it are useful as a catalogue of what the real implementation must avoid, but "the prototype does it
-this way" is never authority, and extending it in place contradicts the brief.
+**Adding a source must be config-only in the common case** (`/add-source`). No source has needed a bespoke
+adapter directory: if you find yourself writing site code, say why config was not enough — having to is the
+finding. `prototype/scout.py` is **not the architecture**: superseded reference material, never authority.
 
 ---
 
@@ -304,23 +202,11 @@ this way" is never authority, and extending it in place contradicts the brief.
    `demande-logement-social.gouv.fr` and Bienvéo are **out of scope entirely** (social-housing
    channels — they violate §1).
 
-   **`robots.txt` is enforced at RUNTIME as of 2026-08-21, and was not before.** `Robots` was fully
-   implemented and both network adapters consulted it — index, every paginated page, each detail
-   page — but every check was guarded by `$this->robots !== null` and both production construction
-   sites in `RentScout::buildSource()` passed `null`. So it was enforced in tests, by injection, and
-   never once on a real poll. Two things follow for anyone touching this. **A `null` robots does not
-   mean "check later", it means "never check"** — which is why `RentScout::robotsFor()` returns a
-   fail-closed verdict for a source it cannot derive an origin for, rather than `null`. And **the
-   status table is not uniform**: a 2xx parses ONLY IF IT LOOKS LIKE A ROBOTS FILE (2026-08-25 — an
-   SPA catch-all answers `200 text/html` with its app shell, which parses to zero directives and so
-   read as *allow everything*: the fail-closed posture defeated by a 200. A markup content type, or
-   a body starting `<` or `{`, now fails closed. An absent `Content-Type` and an empty body both
-   still parse — absence is not evidence), `404`/`410` **allow** (RFC 9309 §2.3.1.3 — an absent
-   file is knowledge, not a failed read, and treating it as a disallow would silently disable most
-   of the web), everything else including `403` and `5xx` **fails closed**. `Scout` takes an
-   injectable `HttpClient` purely so this is observable at all; the once-per-host cache is a local
-   in `sources()`, not a property, because `RobotsResolver` must stay `readonly`. Full reasoning:
-   `docs/plans/archive/milestone-1-pipeline.plan.md` § Decisions Log, 2026-08-21.
+   **`robots.txt` is enforced at RUNTIME (since 2026-08-21).** A `null` robots does not mean "check later", it
+   means "never check" — so `RentScout::robotsFor()` returns a fail-closed verdict rather than `null`. Status
+   table: a 2xx parses only if it looks like a robots file (a markup type or a body starting `<` or `{` fails
+   closed), `404`/`410` allow (RFC 9309 §2.3.1.3), everything else including `403` and `5xx` fails closed.
+   Narrative → `.claude/rules/architecture.md` § "Hard rule 5".
 6. **No auto-application** or auto-form-submission to landlords. No multi-user support. No web UI (a
    read-only HTML digest is acceptable later). These are ruled non-goals, not gaps.
 7. **Secrets live in `.env`, gitignored.** IMAP credentials, notification tokens, the IDFM API key, the
@@ -328,33 +214,11 @@ this way" is never authority, and extending it in place contradicts the brief.
    data, never log credentials, and scrub any fixture captured from a live payload before committing
    it. `.env` is permission-denied here on purpose — audit `.env.example`.
 
-   > **SCRUBBING A FIXTURE FIXES THE WORKING TREE, NOT THE REMOTE, and that cost is stated here
-   > rather than implied** (round-5 panel, 2026-08-31). Two ParuVendu fixtures shipped the
-   > subscriber's real name and three Bien'ici ones carry the address behind a double base64 layer;
-   > both were caught after they had been committed AND PUSHED, so the blobs are reachable on
-   > GitHub by `git show <old-sha>:<path>` regardless of what HEAD says. Force-push and history
-   > rewriting are unauthorised here (§ "Git autonomy"), so the developer decides whether to purge;
-   > a forward fix is the most a session can land. The asset is not the name — that is public as
-   > the commit author on every commit — it is the LINKAGE of a person to a subscription and its
-   > criteria. Treat "the tree is clean" and "the exposure is over" as different claims.
-   >
-   > **AND THE AUDIENCE IS EVERYONE: THIS REPO IS PUBLIC** (measured 2026-09-07 — `gh api
-   > /repos/tmessaoudi-official/scout` → `{"private": false, "visibility": "public"}`). This note
-   > has said *reachable on GitHub* since it was written and never said to whom, which reads as
-   > "reachable by anyone who already has a clone". It is not: the old blobs are world-readable.
-   > Nothing about the incidents changed — the fact was simply never written down, and it is the
-   > one that decides how the purge-versus-accept question is weighed. That question is now
-   > `docs/OPEN-QUESTIONS.md` Q40, with **accept** as its default and the re-pointing cost of a
-   > rewrite priced there; a question living only in a chat transcript is lost at the next session.
-   >
-   > **THERE IS A THIRD COMMITTED-THEN-SCRUBBED INCIDENT, and this note enumerated two** (C2 round
-   > 2, 2026-09-04). `25d8839 fix(fixtures): a live API key was committed, because scrubbing was a
-   > habit` — Cityloger's Google Maps key, reachable across 34 commits, `a00791e` → `8c16587`, and
-   > pushed. **Scoped honestly: that one is NOT a credential exposure.** The context is
-   > `tarteaucitron.user.googlemapsKey`, a browser-side key the landlord serves to every visitor;
-   > it is hygiene, and republishing somebody else's key is still not this repo's to decide. It is
-   > recorded because an enumeration inside the rule about the leak surface should be right, and
-   > because "scrubbing was a habit" is the same cause as the other two.
+   **Scrubbing a fixture fixes the working tree, not the remote — and THIS REPO IS PUBLIC** (measured
+   2026-09-07), so a committed-then-scrubbed blob stays world-readable by `git show <old-sha>:<path>`. Three
+   such incidents (a ParuVendu subscriber name, a base64-wrapped Bien'ici address, a browser-side Maps key);
+   purge versus accept is `docs/OPEN-QUESTIONS.md` Q40 (default accept, never force-push). "The tree is clean"
+   and "the exposure is over" are different claims. Full record → `.claude/rules/tests.md` § "Hard rule 7".
 8. **Hard disqualifiers and score are two different mechanisms.** Do not conflate them. Disqualifiers
    reject silently and are logged only. Score (0–100) drives ordering and notification priority, and
    every notification carries its `reasons[]`. A disqualifier applied before enrichment rejects on a
@@ -413,15 +277,10 @@ Docs, `CLAUDE.md`, `spec/`, `.claude/**` and planning-file edits qualify. Anythi
 **Milestone boundaries always get MAXIMAL**, against a **frozen commit** — freeze first, because a
 round run on a moving tree cannot count toward the two-clean requirement.
 
-**Reviewers probe in a pinned `git worktree`, never in the live tree**, and the author does not edit
-while a round is running. Reviewers test claims by breaking things; doing that in the working tree
-has gone wrong three ways, all observed: a reviewer contaminating its own evidence (every sabotage
-case copies `src/` and `tests/` wholesale, so an edit landing mid-run changes what is under test),
-three concurrent lenses contaminating each other, and a stop-hook flagging an in-flight probe as
-uncommitted work — one commit away from a deliberate sabotage landing on `master`. Copy the tree with
-`cp -a`; **do not symlink `vendor/`**, because Composer's PSR-4 map resolves relative to its own
-location and a symlink points it back at the pristine `src/`, which silently reports every sabotage
-as undetected. The full recipe is in each agent charter under § "Probe in a worktree".
+**Reviewers probe in a pinned `git worktree`, never in the live tree**, and the author does not edit while a
+round is running. Copy with `cp -a`; **do not symlink `vendor/`** (Composer's PSR-4 map would resolve back to
+the pristine `src/` and report every sabotage as undetected). The recipe is in each agent charter under
+§ "Probe in a worktree"; the three observed failures → `.claude/rules/claude-config.md`.
 
 Availability chain: `advisor()` → reviewer subagents → (only if both are unavailable) three
 distinct-lens self-passes **with mandatory disclosure that certification was self-graded**. Never
@@ -452,13 +311,10 @@ commits. What follows is what scout adds to Rule 10:
   it renders in the developer's UI as though a branch relationship were being proposed.
 - **NOT authorised**: `--force` / `--force-with-lease` push, rewriting published history, pushing to any
   branch other than `master` from the developer's machine (a cloud session pushes only its harness
-  branch), opening a pull request unless explicitly asked. **In a cloud session** the kit installs the
-  global `~/.claude` in spec mode (firewall and gate hooks), a push guard (`ccs-push-guard.sh`) and a git
-  pre-push hook that refuse a push to `master`, but not the PC's permission engine; the `master-signed`
-  ruleset on GitHub is the guarantee. **On the developer's local machine** `~/.claude/hooks/ask-bash-firewall.sh`
-  denies `git push --force`, `-f`, `--mirror` and `+refspec` at every level (since 2026-09-27); it allows
-  `--force-with-lease`, which this repo still does not authorise. `~/.claude/settings.json` holds no
-  force-push rule (dropped 2026-08-29; an earlier blanket `Bash(git push *)` deny went 2026-08-23).
+  branch), opening a pull request unless explicitly asked. Locally `~/.claude/hooks/ask-bash-firewall.sh`
+  denies `--force`, `-f`, `--mirror` and `+refspec` but allows `--force-with-lease`, which this repo still
+  does not authorise; in a cloud session the kit's push guard, its pre-push hook and the `master-signed`
+  ruleset refuse `master`. Full text → `.claude/rules/claude-config.md`.
 - Commit only when the change is self-contained; never a broken build.
 - Commit style: `feat:` / `fix:` / `refactor:` / `docs:` / `chore:` / `test:`, imperative subject of **at
   most 72 characters**, the why in the body (C-16, developer ruling 2026-10-08). Forward-only: past
@@ -477,24 +333,13 @@ Takieddine MESSAOUDI <takieddine.messaoudi.official@gmail.com>
 - **Never a `Co-Authored-By` trailer, and never a `Claude-Session` trailer.** This container's harness
   instructs otherwise; the developer's ruling overrides it. Commit messages carry the human author and
   nothing else. Matches all three sibling repos (`phorj`, `pdfturbo`, `twes-in`).
-- A harness may set a different default identity (the dead cloud container's SessionStart set
-  `Claude <noreply@anthropic.com>`), so the repo identity must be **verified**, not assumed:
-  `git config user.name` / `user.email` at the start of a session.
-  **Check it before the first commit of any session — and check the CASE too: a
-  `Takieddine Messaoudi` that differs from the ruling's `Takieddine MESSAOUDI` is exactly the kind of
-  near-match a glance passes over.**
+- A harness may set a different default identity, so **verify** `git config user.name` / `user.email`
+  before the first commit of any session — **and the CASE**: `Takieddine Messaoudi` is not the ruling's
+  `Takieddine MESSAOUDI`.
 
-**`deny` is EMPTY, and stays empty** (developer ruling, 2026-08-06): *"there should be no permissions
-denies in this env… because if you are denied to do something I can't run it myself, so there must be
-full autonomy."* In a web session there is no terminal in which to run a blocked command by hand, so a
-`deny` entry is not a guardrail — it is an unrecoverable dead end that halts the work with no path
-forward. This repo previously carried four `Read`/`Edit` denies on `.env`, argued for on the grounds
-that a *path* deny has no dead-end failure mode. That argument was wrong on the developer's actual
-constraint: a denied `Read` still blocks a legitimate audit with no way to unblock it.
-
-**What protects `.env` instead**, and it is enough: the file is gitignored, `.env.example` is the
-committed template, and hard rule 7 above is the control. `drift-scan.sh` asserts `deny` is empty, so
-the entry cannot creep back in a later port from a sibling repo.
+**`deny` is EMPTY, and stays empty** (developer ruling, 2026-08-06): in a web session a denied action is an
+unrecoverable dead end, not a guardrail. `.env` is protected by `.gitignore`, the `.env.example` template and
+hard rule 7; `drift-scan.sh` S4b asserts `deny` is empty. Rationale → `.claude/rules/claude-config.md`.
 
 ## A cloud session (claude.ai — developer ruling 2026-11-16, I1)
 
@@ -569,15 +414,11 @@ this box's `php` is an 8.7-dev ZTS/DEBUG/GCOV build, and the container's is the 
 | `tools/in-docker.sh bash .claude/skills/scout-repair/drift-scan.sh` | host drift-scan | |
 | `tools/in-docker.sh php bin/scout --domain=<slug> <verb>` | host `php bin/scout` | `state/` is MASKED inside: for a verb that needs a live database use the watcher service (`docker compose run --rm <slug>-scout <verb>`) |
 
-What stays on the host, and why: `tools/verify-deploy.sh` and `docker compose …` (they ARE the Docker
-client), `tools/backup-state.sh` (it copies the live `state/`, which the dev image masks so no test
-can write to the seen-set), the Claude hooks in `.claude/hooks/` (their `python3` is hook-protocol JSON
-plumbing, and a fail-open tripwire must not depend on the Docker daemon being up), and CI, which keeps
-`setup-php` on purpose: its PCRE2 is 10.42 against the image's 10.44, and that divergence is what caught
-the variable-length lookbehind (§ `.claude/rules/tests.md`). The image's PHP version is one build ARG
-(`PHP_VERSION`) shared by all three Dockerfile stages, so dev and the watchers cannot drift apart. A dev service lives in `compose.dev.yaml`
-under its own project name, never in `compose.yaml`: `tools/verify-deploy.sh` classifies every container
-carrying the watchers' project labels, and a redeploy runs `--remove-orphans`.
+What stays on the host: `tools/verify-deploy.sh` and `docker compose …`, `tools/backup-state.sh` (the dev
+image masks the live `state/`), the Claude hooks in `.claude/hooks/` (a fail-open tripwire must not depend on
+Docker), and CI, which keeps `setup-php` on purpose (PCRE2 10.42 against the image's 10.44). One `PHP_VERSION`
+ARG serves all three Dockerfile stages; the dev service lives in `compose.dev.yaml` under its own project
+name, never in `compose.yaml`. Why each → `.claude/rules/claude-config.md`.
 
 Build it once: `docker compose -f compose.dev.yaml build dev`. Command examples elsewhere in this repo
 that are written as a bare `php …` or `bash tests/…` mean `tools/in-docker.sh` of the same line.
@@ -587,185 +428,57 @@ that are written as a bare `php …` or `bash tests/…` mean `tools/in-docker.s
 ## Common workflows
 
 ```bash
-# Each line below runs as `tools/in-docker.sh <line>` — § "Run everything in Docker". HOST-ONLY (the
-# container has no docker and a masked state/): test-in-docker.sh, verify-deploy.sh, backup-state.sh,
-# bootstrap.sh and anything starting `docker`.
+# Each line runs as `tools/in-docker.sh <line>` (§ "Run everything in Docker"), except the HOST-only ones:
+# test-in-docker.sh, verify-deploy.sh, backup-state.sh, bootstrap.sh and anything starting `docker`.
 bash tools/bootstrap.sh                 # HOST: a fresh clone in one step (image, autoloader, both PHARs)
-composer install                        # generates the PSR-4 autoloader; zero runtime deps
-bash tools/fetch-phpunit.sh             # the runner — pinned SHA-256, refuses on mismatch
-php tools/scrub-eml.php in.eml out.eml me@example.com   # capture an alert as a fixture
-composer dump-autoload --dev            # if the corpus suite errors with "Class ... not found"
+composer dump-autoload --dev            # `--dev` is load-bearing: without it the corpus suite errors
 php tools/phpunit.phar                  # the core suite — must stay green
-bash tests/sabotage-check.sh            # proves the suite would CATCH a broken classifier
-env SABOTAGE_FILTER='<regex on labels>' bash tests/sabotage-check.sh   # one new case, not the 2 h ledger
+bash tests/sabotage-check.sh            # proves the suite would CATCH a broken classifier or store
+env SABOTAGE_FILTER='<regex on labels>' bash tests/sabotage-check.sh   # one new case, not the hours-long ledger
                                         #   `env` INSIDE the wrapper: tools/in-docker.sh forwards no host
-                                        #   variable, so a prefix before it is dropped and the FULL ledger runs
-                                        #   join labels with a plain `|` — `/bin/grep` here is ugrep,
-                                        #   where `\|` is LITERAL: a `\|` filter skips EVERY case and
-                                        #   still exits 0 ("0 detected, 0 undetected", PARTIAL RUN)
-                                        #   prints a loud PARTIAL RUN line; never a ledger result
-bash tests/test-tenure-guard.sh         # proves the §1 tripwire still fires, and stays quiet on PHP
-bash tests/test-vehicle-guard.sh        # the CAR half of that same hook — the excluded-vehicle set
-                                        #   (accidenté/gagé/opposition/épave/VEI/VGE/pour pièces…),
-                                        #   which nothing watched until 2026-08-31
-bash tests/test-fetch-phpunit.sh        # proves the runner fetch refuses a bad signature
-bash tests/test-ci-workflow.sh          # proves ci.yml still wires every step CLAUDE.md claims,
-                                        #   AND that the ledger's baseline gate cannot redden itself
-                                        #   (needs tools/phpunit.phar — it executes that gate)
-bash .claude/skills/scout-repair/drift-scan.sh                         # config/doc drift; exit 1 on P0/P1
-bash tests/test-sabotage-applies.sh     # proves every sabotage EXPRESSION still matches something —
-                                        #   an expression that matches nothing reports coverage it
-                                        #   does not have, and each is checked ON ITS OWN
-bash tests/test-dotenv-cli.sh           # proves the .env loader the CLI actually uses
-bash tests/test-backup-state.sh         # proves the seen-set backup produces a copy that READS
-                                        #   BACK — a torn WAL copy opens without complaint, so `cp`
-                                        #   is the wrong tool and its failure is found at restore
-bash tests/test-in-docker.sh           # proves the dev toolchain: runtime stays the last stage, state/ masked,
-                                        #   every gate's tool present, uid mapped (needs the dev image built)
-bash tests/test-verify-deploy.sh        # proves the deploy verifier catches a watcher that is
-                                        #   DOWN, STALE or wedged — the three states `up -d`
-                                        #   printing "Started" does not distinguish
-bash tools/verify-deploy.sh             # run it AFTER every redeploy; read-only, needs docker
-tools/backup-state.sh                   # take one: state/backups/rent-watch.<stamp>.sqlite3
-bash tests/test-dump-eml.sh             # proves the RAW-capture tool never writes under tests/ and
-                                        #   never puts the IMAP password in a stack trace. Isolated:
-                                        #   the tool is copied beside a STUB autoloader, so no case
-                                        #   reads the real .env or reaches the network
-bash tests/test-scrub-eml.sh            # proves the scrubber refuses a RECOVERABLE address —
-                                        #   it decodes base64url runs and quoted-printable before
-                                        #   it looks, because "absent" is not "unrecoverable"
-bash tests/test-sabotage-baseline.sh    # proves the LEDGER is judged in a green scratch tree —
-                                        #   it was not, from 2026-08-22 to 2026-08-24, so every one
-                                        #   of its ~375 cases reported `ok` while proving nothing
-bash tests/test-drift-scan.sh           # proves that gate can still go RED (S8: .env.example sync),
-                                        #   and that it skips docs/plans/archive/ (history) but not a live plan;
-                                        #   also the hook/agent inventory both ways (S3 P2, S2 P1)
-bash tests/test-cloud-readiness.sh      # proves the cloud-session wiring: the proxy-CA overlay only when its
-                                        #   file exists, the bootstrap of a fresh clone, CLAUDE.md's PC-scoped
-                                        #   git rules (stub docker, offline)
-bash -n .claude/hooks/*.sh tests/*.sh tools/*.sh
+                                        #   variable, so a prefix before it is dropped and the FULL ledger
+                                        #   runs. Join labels with a plain `|`: `/bin/grep` here is ugrep,
+                                        #   where `\|` is LITERAL (skips every case, exits 0, PARTIAL RUN)
+bash .claude/skills/scout-repair/drift-scan.sh   # config/doc drift; exit 1 on P0/P1 — run before a commit
+bash tests/test-<name>.sh               # the guard tests (`ls tests/test-*.sh`): tenure-guard, vehicle-guard,
+                                        #   ci-workflow, drift-scan, sabotage-applies, sabotage-baseline, ...
+bash tests/test-cloud-readiness.sh      # the cloud-session wiring (stub docker, offline)
+bash tests/test-in-docker.sh            # HOST: the dev toolchain, and both images vs composer.json's ext-*
+bash tools/verify-deploy.sh             # HOST, AFTER every redeploy; read-only, needs docker
+tools/backup-state.sh                   # HOST: state/backups/rent-watch.<stamp>.sqlite3
 find .claude/hooks .claude/skills tests tools -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning   # as CI
-git ls-files -z '*.yml' '*.yaml' | xargs -0 yamllint --strict .yamllint   # as CI; config in .yamllint
+git ls-files -z '*.yml' '*.yaml' | xargs -0 yamllint --strict .yamllint   # as CI
 bash tools/fetch-phar.sh phpstan && php -d memory_limit=2G tools/phpstan.phar analyse --no-progress
-                                        #   level 6; phpstan-baseline.neon only SHRINKS (fix an
-                                        #   error, delete its entry; a stale entry fails the gate)
-python3 prototype/scout.py --help       # the superseded prototype, reference only
+                                        #   level 6; phpstan-baseline.neon only SHRINKS
 ```
 
-**`tests/sabotage-check.sh` is not optional ceremony.** Every failure mode in the tenure module is
-silent — a classifier that over-rejects looks exactly like a quiet rental market, and one that
-under-rejects looks productive until an application is wasted. The store is the same shape: a
-seen-set that stops persisting, a price history that stops recording, a run log that reports a dead
-source as calm. Q37 pacing is the same shape again: a banned IP presents as every source going quiet
-at once, which is exactly what a slow rental market looks like. A green suite proves the code passes
-the tests; only the sabotage run proves the tests would notice if it stopped working. **Run it after
-any change to `src/php/Rent/Core/Tenure*`, `Text.php`, the corpus, `src/php/Core/Pacer.php`,
-`src/php/Cli/WatchLoop.php`, `src/php/Rent/Adapters/PacedSource.php`, or anything under
-`src/php/Rent/Store/`.** It already found three undetected
-regressions and one piece of dead safety code on the day it was written, and two more holes in the
-store's own suite the day that was added.
+What each guard test proves, and the rest of the list → `.claude/rules/tests.md` § "Common workflows".
 
-<!-- ADAPT: keep in step with bin/scout.
-     Target CLI surface, per spec §10:
-       scout --domain=rent doctor              # health-check every source: status, timing, item counts
-       scout --domain=rent dump <source>       # raw payload of the first item — for building field maps
-       scout --domain=rent run --once [-v]     # single pass
-       scout --domain=rent run --watch         # loop with jitter
-       scout --domain=rent test-notify         # verify the notification channel
-       scout --domain=rent replay <fixture>    # re-run parsing against a saved fixture
-     `scout --domain=rent dump` is what makes onboarding a new source take 5 minutes instead of an hour.
-     Build it early — it is milestone 1, not a nice-to-have. -->
+**`tests/sabotage-check.sh` is not optional ceremony.** Every failure mode here is silent, so a green suite
+proves the code passes the tests and only the sabotage run proves the tests would notice. **Run it after any
+change to `src/php/Rent/Core/Tenure*`, `Text.php`, the corpus, `src/php/Core/Pacer.php`,
+`src/php/Cli/WatchLoop.php`, `src/php/Rent/Adapters/PacedSource.php`, or anything under
+`src/php/Rent/Store/`.** Why → `.claude/rules/tests.md` § "Common workflows".
 
 ## Testing & verification
 
-Required coverage, per spec §11 — non-negotiable once `src/` exists:
+Required coverage, per spec §11 — non-negotiable. The full contract moved on 2026-11-30 to
+`.claude/rules/tests.md` § "Testing & verification" and the store's to `.claude/rules/store.md`:
 
-- **Fixture-based parser tests.** One frozen payload per source under `tests/fixtures/rent/<source>/`.
-  Offline. No network in CI. A parser test that reaches the network is a monitoring check, not a test.
-- **Classifier tests.** ≥30 hand-labelled listing texts covering pure-LLI In'li, mixed CDC Habitat,
-  an explicit PLAI, an explicit PLS, and an ambiguous case. The suite must go red if the classifier
-  regresses. **Done** — `tests/fixtures/rent/tenure/corpus.json`, 154 cases, and the suite asserts all five
-  shapes are present so "30 easy ones" cannot satisfy it. The corpus is **146 synthetic + 8 CAPTURED**
-  (2026-08-20 onward — CDC Habitat cards, Cityloger detail pages, Logirep card + filter facets, and a
-  SeLoger alert CTA — the first captured from an EMAIL, and the first whose offending text belongs to
-  a portal's template rather than to anyone's listing copy;
-  the spec asks for real texts and until a source was live there were none. Append as sources come
-  online, never renumber captures). Every case declares its `provenance` and a test asserts the declared counts, so the gap
-  is visible as data. Replace them with captured texts as sources come online — append, never
-  renumber.
-- **Sabotage-verification is part of the classifier's test contract**, not an extra. See
-  `tests/sabotage-check.sh` and § "Common workflows" above for why a green suite is insufficient here.
-- **The surface matrix is the other half of that contract.** `tests/php/Rent/Core/SurfaceMatrixTest.php`
-  takes the cross product of the classifier's own excluded-or-undetermined vocabulary — read from
-  `LABELS`, `AMBIGUOUS_LABELS` and `PROCEDURAL` by reflection — and EVERY surface a listing presents,
-  and asserts no cell reaches a notification. It exists because eight review rounds each found a P0
-  of one shape: a correct rule applied to a subset of the surfaces it belongs on. A per-fixture
-  corpus cannot find those; it only covers the cells someone thought to write.
-  **Do not narrow the matrix to make a change pass** — an empty cell is a §1 hole, and the failure
-  message says which surface. Two rules for editing it: a new surface is added to `surfaces()` and
-  is opted INTO the counterweight by default, and a cell must be fed an input a real feed could
-  emit. Both were violated on its first outing — the field-name cell was fed a JSON key containing
-  spaces, so it passed while the two keys it was written for still matched.
-- **Criteria tests.** Table-driven, covering every hard disqualifier and every score component.
-- **Dedup tests.** Including the cross-portal fuzzy case, attacked from both sides (over-merge hides a
-  flat, under-merge triple-notifies one).
-- **Store tests.** The store has the most silent failure modes in the tree, and a review panel found
-  25 defects in its first cut — so its contract is written down rather than left to judgement. Every
-  test must exist in a named category: **identity** (nothing collapses onto a shared key: blank and
-  Unicode-whitespace ids in UTF-8 *and* Latin-1, the no-information floor, URL and title
-  normalisation, source scoping); **order** (a stale sighting manufactures no price drop, does not
-  overwrite current state, and does not corrupt the changes-only history; every run is logged
-  whatever its timestamp says); **rent events** (a drop, a rise, an unknown rent and a rent that
-  vanishes and returns are four different facts); **time** (a trailing `Z` is UTC on any host
-  timezone, fractional seconds of any width parse, a non-existent date is refused, the DST gap is an
-  instant); **health** (every `SourceStatus` member reachable and asserted, every `SourceHealth`
-  field asserted — five were once replaceable with constants while the suite stayed green);
-  **feed freshness** (schema v11: a source that keeps REPORTING while its feed has stopped
-  DELIVERING is `FEED_SILENT`, not `OK` — an unknown message date yields no verdict, a future-dated
-  one cannot mask an ageing feed, a failed run records no date, and `BROKEN` names the last message
-  it saw rather than only the empty streak);
-  **seen-set** (a listing is new exactly once, and *notified* is a different fact from *seen* — the
-  store's two most basic guarantees, and the two that had no category for three rounds; plus schema
-  v8's third: WHAT a listing was announced as is a different fact from WHETHER it was, the ordering
-  `DIGEST < MATCH` is monotone, a write cannot DEMOTE, and a pre-v8 row — a timestamp with no
-  recorded kind — reads as MATCH so the historic backlog cannot re-announce itself);
-  **group** (schema v4: the key SURVIVES a survivorship flip, a delisted member keeps it, two groups
-  that meet are merged, a listing that clusters alone has NO group, and §1 is judged across the
-  WHOLE cluster — an excluded member vetoes it, an undetermined one does not, and the veto is
-  DURABLE: it is read from the persisted group, so it survives both a later `scout --domain=rent reclassify` that
-  cannot see the evidence which caused it AND a later pass in which the excluded sibling was not
-  fetched at all (a failed source, a `--source=<name>` run, a delisting). Stated cost: `group_key`
-  is never cleared, so an over-merge rejects both flats permanently; a singleton reports its own
-  history rather than the empty set SQL gives you for `group_key = NULL`);
-  **evidence** (schema v7: the snapshot a verdict was formed from round-trips with hard rule 9
-  intact — `floor = 0` is RDC and not an unknown floor, an explicit `hasElevator = false` is not an
-  unmentioned lift, and `detailRead` survives; the encoder covers every `RawListing` constructor
-  parameter BY REFLECTION so tomorrow's field cannot silently leave the snapshot; a pre-v7 row is
-  NOT backfilled; a corrupt snapshot is refused loudly rather than degraded to a bare listing; and
-  the judged `outcome` is recorded for all three verdicts, since `tenure = UNKNOWN` does not mean
-  *was digested* — the engine can REJECT before the tenure branch is ever reached);
-  **persistence** (the seen-set and price history survive reopening; an older schema is upgraded and
-  a newer one refused; a snapshot carries every field it claims); **concurrency** (WAL, and a second
-  writer that WAITS rather than failing — demonstrated, because a deferred transaction silently
-  skips SQLite's busy handler); **failure paths** (every refusal is loud and leaves nothing
-  half-written); **twin** (schema v12: what the OTHER track last said about this flat — recorded on
-  EVERY member of the cluster, read as the most restrictive across it, an excluded reading durable
-  for the row's life and never backfilled; the one cross-track datum beside identities and groups
-  that stay per track); **own reading** (schema v3's `tenure` read back — what THIS row last said,
-  which is a different fact from what the other track said and so does not belong under `twin`: it
-  round-trips, an unknown key and a never-judged row both read `null`, and a stored value that does
-  not decode is REFUSED rather than read as "nothing said", because `Tenure::tryFrom()` returning
-  null for a corrupt value released the durable reading, the group veto and the twin veto together);
-  **secrets** (`Redact` masks before anything is persisted or shown, and does not eat
-  the diagnostic). A new store behaviour without a category is a behaviour nobody decided to
-  guarantee.
-
-  **`scout --domain=rent doctor` and the run loop read health through `SourceHealthService::of()` with the pass's clock.** Since step 8e-2 the clock is a required argument; without it the run log
-  has no clock, and ONE verdict becomes underivable: `STALE` never fires at all. That is the clock's
-  only job — an earlier version also used it to filter the run log, and that discarded real failures
-  whenever the clock itself was the wrong thing. **`doctor` must also print `Store::journalMode()`**: WAL can
-  be silently refused on a network mount, and a store in rollback-journal mode makes two processes
-  contend instead of share. Both failures are silent.
+- **Fixture-based parser tests** — one frozen payload per source under `tests/fixtures/rent/<source>/`,
+  offline; a parser test that reaches the network is a monitoring check, not a test.
+- **Classifier tests** — `tests/fixtures/rent/tenure/corpus.json`, 154 cases, each declaring its
+  `provenance`; append captured texts as sources come online, never renumber.
+- **Sabotage-verification** is part of the classifier's test contract (§ "Common workflows").
+- **The surface matrix** (`tests/php/Rent/Core/SurfaceMatrixTest.php`) crosses the classifier's own
+  excluded-or-undetermined vocabulary with EVERY surface a listing presents. **Do not narrow the matrix to
+  make a change pass** — an empty cell is a §1 hole. A new surface is opted INTO the counterweight by
+  default, and a cell is fed only an input a real feed could emit.
+- **Criteria tests** — table-driven, every hard disqualifier and every score component.
+- **Dedup tests** — the cross-portal fuzzy case, attacked from both sides.
+- **Store tests** — every test in a named category (`.claude/rules/store.md`); a new store behaviour without
+  a category is a behaviour nobody decided to guarantee. `doctor` and the run loop read health through
+  `SourceHealthService::of()` with the pass's clock, and `doctor` must print `Store::journalMode()`.
 
 ## File layout quick reference
 
@@ -781,7 +494,11 @@ The gotchas now live in path-scoped rules files (moved verbatim 2026-09-28). A s
 - **rent** — the rent domain: §1 gate call-sites, dedup and twins, durable exclusions, email-alert readers, titles (10) → `.claude/rules/rent.md` (loads when you read `src/php/Rent/**`, `config/rent/**`).
 - **tests** — CI, the nightly, the sabotage ledger and how its cases fail, test bootstrap (11) → `.claude/rules/tests.md` (loads when you read `tests/**`, `.github/**` …).
 - **prototype** — the Python prototype's known gaps — none of them to be ported (7) → `.claude/rules/prototype.md` (loads when you read `prototype/**`).
-- **tooling** — Claude Code, git, Composer and tenure-guard behaviour that bites from any directory (5) → `.claude/rules/tooling.md` (loads at session start).
+- **tooling** — Claude Code, git, Composer and tenure-guard behaviour that bites from any directory → `.claude/rules/tooling.md` (loads at session start).
+- **toolchain** — the PHARs, gpg and the proxy CA, Composer's history → `.claude/rules/toolchain.md` (`tools/**`, `Dockerfile`, `compose*.yaml` …).
+- **architecture** — the layer table, the `Source` contract, hard rule 5's robots narrative → `.claude/rules/architecture.md` (`src/**`, `config/**`, `bin/**`).
+- **store** — the store's named test categories and the `doctor` clock → `.claude/rules/store.md` (`src/php/Rent/Store/**`, `tests/php/Rent/Store/**` …).
+- **claude-config** — the `.claude/` inventory, the full mode/D-7 and git-guard texts → `.claude/rules/claude-config.md` (`.claude/**`).
 - **expertise-core** — what a generic engineer gets wrong here, the evidence surfaces, a trigger -> lesson table and routing to the `domain-*` skills (detail on demand in `.claude/EXPERTISE-REFERENCE.md`) → `.claude/rules/expertise-core.md` (loads at session start).
 
 **Intake rule:** a new lesson goes into the matching `.claude/rules/<area>.md`, not here; a rules file past ~300 lines is split again or pruned. Cite by section heading plus a quoted phrase, never a line number. Lessons still go to the matching area file; `expertise-core.md`, the `domain-*` skills and `EXPERTISE-REFERENCE.md` are curated from those sources and carry a review date: do not hand-append to them, flag a carry-worthy lesson for the next refresh.
@@ -794,11 +511,9 @@ host/user/password, the notification channel token (ntfy / Telegram / SMTP), the
 `RFR_N2` if income-eligibility checking is enabled (Q6), and `RENT_SCOUT_DB`. Keep the two in sync —
 a key added to `.env` and not to the template is invisible to the next deployment.
 
-**Adapter error text is a secrets channel, and the guard is already in place.** An exception from an
-HTTP or IMAP adapter naturally carries the request URL (the IDFM key is a query parameter) or the
-mailbox it failed on. `Store::recordRun()` persists that text and `RunStore::health()` interpolates it
-into a user-facing detail, so `Scout\Core\Redact` masks it at that single funnel. Do not bypass
-`Redact::text()` when adding an adapter, and do not add a second, per-adapter copy of it.
+**Adapter error text is a secrets channel**: `Scout\Core\Redact` masks it at the single funnel where
+`Store::recordRun()` persists it and `RunStore::health()` shows it. Do not bypass `Redact::text()` in a new
+adapter, and do not add a second, per-adapter copy (why → `.claude/rules/architecture.md`).
 
 Stateful data that must not be casually deleted (the container-era `BLAST-RADIUS.md` that
 documented this left with `scripts/claude-bootstrap/` on 2026-08-18 — this list is now the record):
@@ -814,71 +529,12 @@ documented this left with `scripts/claude-bootstrap/` on 2026-08-18 — this lis
 
 ## Claude config in this repo
 
-```
-CLAUDE.md                          This file — project scope, wins on any conflict
-.claude/settings.json              Allow-list permissions, defaultMode auto, hook wiring
-.claude/progress.json              Adapter for ~/.claude/bin/project-state.sh — what /progress,
-                                   /next and /goal-brief read. Names the test_cmd (the CORE
-                                   suite only; the ledger takes hours and is a nightly CI job,
-                                   and a `certified` marker needing a two-hour run is one
-                                   nobody produces), the required tools, the cursor files and
-                                   what to exclude. Without it `--record-test` dies and NO plan
-                                   step can ever reach the `certified` state — a row could say
-                                   `done` with a sha and never anything stronger
-.claude/hooks/tenure-guard.sh      PostToolUse tripwire on the §1 rule; exits 2 when it fires
-tests/test-tenure-guard.sh         Sabotage test FOR that hook — must-fire and must-stay-silent halves
-tests/test-vehicle-guard.sh        The CAR half. Found four defects in the patterns it tests,
-                                   none by design: the domain signal had to be the PATH,
-                                   `opposition` was missing outright, the multi-word terms
-                                   matched spaces only (so the config spelling `pour_pieces`
-                                   went through), and `config/car/` was wrongly a domain
-                                   signal — firing on a shipped file whose empty list is
-                                   the ordinary user one, not the §1 set
-.claude/hooks/lint-on-write.sh     Lints the file just written (ruff / yamllint / shellcheck / json)
-tests/test-lint-on-write.sh        Proves a finding reaches the MODEL (additionalContext) and clean files stay silent
-.claude/hooks/format-on-write.sh   Reports formatting drift; never rewrites behind Claude's back
-(log_obs(): the three hooks above source the GLOBAL ~/.claude/hooks/log-helpers.sh when it
-                                     exists and degrade to a no-op stub otherwise — CI, fresh machines.
-                                     No repo copy: global-is-reference ruling, 2026-08-18)
-.claude/agents/tenure-correctness-reviewer.md    correctness + regression lens
-.claude/agents/source-resilience-reviewer.md    resilience + legal posture + secrets lens
-.claude/agents/completeness-reviewer.md         completeness + blast-radius lens
-.claude/skills/                    Repo-native slash skills; `ls` is the authoritative list
-.claude/skills/scout-repair/drift-scan.sh  The mechanical half of /scout-repair — run it in a gate; it never
-                                   reads docs/plans/archive/ (history is not edited to satisfy it)
-tests/sabotage-check.sh            Breaks the classifier many ways; the suite must catch every one
-tests/test-fetch-phpunit.sh        Proves the runner fetch refuses a bad signature
-tests/test-drift-scan.sh           Sabotage test FOR that gate — each S8 sub-check must go red, and
-                                   the hook/agent inventory both ways (S3 unlisted P2, S2 missing P1)
-tests/test-sabotage-applies.sh     Proves every sabotage expression still matches something. It
-                                   checks each expression INDIVIDUALLY — it used to apply a case's
-                                   expressions together and compare once, so a multi-expression case
-                                   could rot one expression at a time while the case still reported
-                                   `ok`. A `markNotified()` signature change did exactly that on
-                                   2026-08-24. Splitting a compound sed script needs sed's own
-                                   syntax, not a split on `;`: this ledger's patterns contain
-                                   semicolons
-tests/test-dotenv-cli.sh          Proves the .env loader every CLI verb reads
-tests/test-scrub-eml.sh           Sabotage test FOR the fixture scrubber. "The address is
-                                  absent" is the wrong test: every Bien'ici link carries a
-                                  JWT whose payload decodes to it, so the old check passed
-                                  on a file the address was one `base64 -d` away from
-tests/test-sabotage-baseline.sh    Sabotage test for the LEDGER's own scratch-baseline guard. The
-                                   ledger copies an explicit file list into a throwaway tree and
-                                   judges every case there; `.env.example` was missing from that
-                                   list for ~27 hours on 2026-08-22/23, so ONE test failed in
-                                   every scratch run, the
-                                   `Failures: [1-9]` detection assertion was satisfied
-                                   unconditionally, and all ~375 cases reported `ok` while proving
-                                   nothing — nightly green throughout, closing real ledger issues
-tests/test-ci-workflow.sh          Proves ci.yml still wires every step this file claims CI runs,
-                                   and that the ledger's baseline gate is satisfiable (executes it)
-.github/workflows/ci.yml           CI: suite+guards on every push/PR; sabotage ledger nightly+dispatch
-(PreCompact handoffs: the GLOBAL ~/.claude/hooks/precompact-handoff.sh handles them — writes to
-                                     ~/.claude/projects/<slug>/memory/sessions/. The repo briefly
-                                     vendored its own copy on 2026-08-18; removed the same day
-                                     under the global-is-reference ruling)
-```
+The annotated inventory moved on 2026-11-30 to `.claude/rules/claude-config.md` (loads when you read
+`.claude/**`). Hooks in `.claude/hooks/`: `tenure-guard.sh` (the PostToolUse §1 tripwire, exits 2 when it
+fires; `tests/test-tenure-guard.sh` and `tests/test-vehicle-guard.sh` prove it), `lint-on-write.sh`,
+`format-on-write.sh` (reports drift, never rewrites). Reviewer agents in `.claude/agents/`:
+`tenure-correctness-reviewer.md`, `source-resilience-reviewer.md`, `completeness-reviewer.md`.
+`.claude/progress.json` is the `/progress` adapter (its `test_cmd` is the core suite only).
 
 Besides the `domain-*` expertise packs (see `expertise-core`), the repo carries exactly FOUR skills, all repo-specific by name and content (global-is-reference
 ruling, 2026-08-18 — a repo may not duplicate anything that exists in `~/.claude/`): `/add-source`
@@ -892,7 +548,5 @@ first**: it carries the scout review dimensions, lens K, the milestone panel's l
 conventions (which reports go under `var/claude/`, project scope only) that the deleted repo-local
 copies used to enforce.
 
-`/scout-repair` (renamed from the bundle's `/repair` — global-is-reference ruling, 2026-08-18) detects drift between what this config *claims* and what exists. Its mechanical half is
-`bash .claude/skills/scout-repair/drift-scan.sh` — exit 1 on any P0/P1, so it works as a gate. Run it after
-adding a skill, agent or hook, and after any port from a sibling repo. It exists because one session
-found five such defects by hand, including a shipped framework that denied having a skill it had.
+`/scout-repair`'s mechanical half, `bash .claude/skills/scout-repair/drift-scan.sh`, exits 1 on any P0/P1, so
+it works as a gate: run it after adding a skill, agent or hook, and after any port from a sibling repo.

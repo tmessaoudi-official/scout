@@ -183,3 +183,157 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   `Operation not permitted` (run 37792827549). A pin on a runner is a PRIVATE venv in `$RUNNER_TEMP`,
   called by its absolute path, PLUS an assertion that `--version` equals the pin, so a skipped or
   shadowed install fails loudly; `tests/test-ci-workflow.sh` checks both lines.
+
+
+## Moved from CLAUDE.md on 2026-11-30 (instruction budget)
+
+Verbatim from `CLAUDE.md` (`docs/plans/instruction-budget.plan.md`); the heading there keeps a one-line index. A "§" reference below names a `CLAUDE.md` section.
+
+### Status narrative — CI (from the CLAUDE.md intro)
+
+- **CI (2026-08-19/22):** a red nightly opens a GitHub issue and a green one closes every open ledger issue again, both pinned by `tests/test-ci-workflow.sh`; the ledger is sharded six ways (`SABOTAGE_SHARD=<i>/<n>`, refuses a spec that selects nothing), with its own `sabotage-alert` job. `run --watch` is paced by `Core/Pacer` and survives a failing pass.
+
+### Hard rule 7 — the committed-then-scrubbed record
+
+   > **SCRUBBING A FIXTURE FIXES THE WORKING TREE, NOT THE REMOTE, and that cost is stated here
+   > rather than implied** (round-5 panel, 2026-08-31). Two ParuVendu fixtures shipped the
+   > subscriber's real name and three Bien'ici ones carry the address behind a double base64 layer;
+   > both were caught after they had been committed AND PUSHED, so the blobs are reachable on
+   > GitHub by `git show <old-sha>:<path>` regardless of what HEAD says. Force-push and history
+   > rewriting are unauthorised here (§ "Git autonomy"), so the developer decides whether to purge;
+   > a forward fix is the most a session can land. The asset is not the name — that is public as
+   > the commit author on every commit — it is the LINKAGE of a person to a subscription and its
+   > criteria. Treat "the tree is clean" and "the exposure is over" as different claims.
+   >
+   > **AND THE AUDIENCE IS EVERYONE: THIS REPO IS PUBLIC** (measured 2026-09-07 — `gh api
+   > /repos/tmessaoudi-official/scout` → `{"private": false, "visibility": "public"}`). This note
+   > has said *reachable on GitHub* since it was written and never said to whom, which reads as
+   > "reachable by anyone who already has a clone". It is not: the old blobs are world-readable.
+   > Nothing about the incidents changed — the fact was simply never written down, and it is the
+   > one that decides how the purge-versus-accept question is weighed. That question is now
+   > `docs/OPEN-QUESTIONS.md` Q40, with **accept** as its default and the re-pointing cost of a
+   > rewrite priced there; a question living only in a chat transcript is lost at the next session.
+   >
+   > **THERE IS A THIRD COMMITTED-THEN-SCRUBBED INCIDENT, and this note enumerated two** (C2 round
+   > 2, 2026-09-04). `25d8839 fix(fixtures): a live API key was committed, because scrubbing was a
+   > habit` — Cityloger's Google Maps key, reachable across 34 commits, `a00791e` → `8c16587`, and
+   > pushed. **Scoped honestly: that one is NOT a credential exposure.** The context is
+   > `tarteaucitron.user.googlemapsKey`, a browser-side key the landlord serves to every visitor;
+   > it is hygiene, and republishing somebody else's key is still not this repo's to decide. It is
+   > recorded because an enumeration inside the rule about the leak surface should be right, and
+   > because "scrubbing was a habit" is the same cause as the other two.
+
+### Common workflows — the annotated command list
+
+```bash
+# Each line below runs as `tools/in-docker.sh <line>` — § "Run everything in Docker". HOST-ONLY (the
+# container has no docker and a masked state/): test-in-docker.sh, verify-deploy.sh, backup-state.sh,
+# bootstrap.sh and anything starting `docker`.
+bash tools/bootstrap.sh                 # HOST: a fresh clone in one step (image, autoloader, both PHARs)
+composer install                        # generates the PSR-4 autoloader; zero runtime deps
+bash tools/fetch-phpunit.sh             # the runner — pinned SHA-256, refuses on mismatch
+php tools/scrub-eml.php in.eml out.eml me@example.com   # capture an alert as a fixture
+composer dump-autoload --dev            # if the corpus suite errors with "Class ... not found"
+php tools/phpunit.phar                  # the core suite — must stay green
+bash tests/sabotage-check.sh            # proves the suite would CATCH a broken classifier
+env SABOTAGE_FILTER='<regex on labels>' bash tests/sabotage-check.sh   # one new case, not the 2 h ledger
+                                        #   `env` INSIDE the wrapper: tools/in-docker.sh forwards no host
+                                        #   variable, so a prefix before it is dropped and the FULL ledger runs
+                                        #   join labels with a plain `|` — `/bin/grep` here is ugrep,
+                                        #   where `\|` is LITERAL: a `\|` filter skips EVERY case and
+                                        #   still exits 0 ("0 detected, 0 undetected", PARTIAL RUN)
+                                        #   prints a loud PARTIAL RUN line; never a ledger result
+bash tests/test-tenure-guard.sh         # proves the §1 tripwire still fires, and stays quiet on PHP
+bash tests/test-vehicle-guard.sh        # the CAR half of that same hook — the excluded-vehicle set
+                                        #   (accidenté/gagé/opposition/épave/VEI/VGE/pour pièces…),
+                                        #   which nothing watched until 2026-08-31
+bash tests/test-fetch-phpunit.sh        # proves the runner fetch refuses a bad signature
+bash tests/test-ci-workflow.sh          # proves ci.yml still wires every step CLAUDE.md claims,
+                                        #   AND that the ledger's baseline gate cannot redden itself
+                                        #   (needs tools/phpunit.phar — it executes that gate)
+bash .claude/skills/scout-repair/drift-scan.sh                         # config/doc drift; exit 1 on P0/P1
+bash tests/test-sabotage-applies.sh     # proves every sabotage EXPRESSION still matches something —
+                                        #   an expression that matches nothing reports coverage it
+                                        #   does not have, and each is checked ON ITS OWN
+bash tests/test-dotenv-cli.sh           # proves the .env loader the CLI actually uses
+bash tests/test-backup-state.sh         # proves the seen-set backup produces a copy that READS
+                                        #   BACK — a torn WAL copy opens without complaint, so `cp`
+                                        #   is the wrong tool and its failure is found at restore
+bash tests/test-in-docker.sh           # proves the dev toolchain: runtime stays the last stage, state/ masked,
+                                        #   every gate's tool present, uid mapped (needs the dev image built)
+bash tests/test-verify-deploy.sh        # proves the deploy verifier catches a watcher that is
+                                        #   DOWN, STALE or wedged — the three states `up -d`
+                                        #   printing "Started" does not distinguish
+bash tools/verify-deploy.sh             # run it AFTER every redeploy; read-only, needs docker
+tools/backup-state.sh                   # take one: state/backups/rent-watch.<stamp>.sqlite3
+bash tests/test-dump-eml.sh             # proves the RAW-capture tool never writes under tests/ and
+                                        #   never puts the IMAP password in a stack trace. Isolated:
+                                        #   the tool is copied beside a STUB autoloader, so no case
+                                        #   reads the real .env or reaches the network
+bash tests/test-scrub-eml.sh            # proves the scrubber refuses a RECOVERABLE address —
+                                        #   it decodes base64url runs and quoted-printable before
+                                        #   it looks, because "absent" is not "unrecoverable"
+bash tests/test-sabotage-baseline.sh    # proves the LEDGER is judged in a green scratch tree —
+                                        #   it was not, from 2026-08-22 to 2026-08-24, so every one
+                                        #   of its ~375 cases reported `ok` while proving nothing
+bash tests/test-drift-scan.sh           # proves that gate can still go RED (S8: .env.example sync),
+                                        #   and that it skips docs/plans/archive/ (history) but not a live plan;
+                                        #   also the hook/agent inventory both ways (S3 P2, S2 P1)
+bash tests/test-cloud-readiness.sh      # proves the cloud-session wiring: the proxy-CA overlay only when its
+                                        #   file exists, the bootstrap of a fresh clone, CLAUDE.md's PC-scoped
+                                        #   git rules (stub docker, offline)
+bash -n .claude/hooks/*.sh tests/*.sh tools/*.sh
+find .claude/hooks .claude/skills tests tools -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning   # as CI
+git ls-files -z '*.yml' '*.yaml' | xargs -0 yamllint --strict .yamllint   # as CI; config in .yamllint
+bash tools/fetch-phar.sh phpstan && php -d memory_limit=2G tools/phpstan.phar analyse --no-progress
+                                        #   level 6; phpstan-baseline.neon only SHRINKS (fix an
+                                        #   error, delete its entry; a stale entry fails the gate)
+python3 prototype/scout.py --help       # the superseded prototype, reference only
+```
+
+**`tests/sabotage-check.sh` is not optional ceremony.** Every failure mode in the tenure module is
+silent — a classifier that over-rejects looks exactly like a quiet rental market, and one that
+under-rejects looks productive until an application is wasted. The store is the same shape: a
+seen-set that stops persisting, a price history that stops recording, a run log that reports a dead
+source as calm. Q37 pacing is the same shape again: a banned IP presents as every source going quiet
+at once, which is exactly what a slow rental market looks like. A green suite proves the code passes
+the tests; only the sabotage run proves the tests would notice if it stopped working. **Run it after
+any change to `src/php/Rent/Core/Tenure*`, `Text.php`, the corpus, `src/php/Core/Pacer.php`,
+`src/php/Cli/WatchLoop.php`, `src/php/Rent/Adapters/PacedSource.php`, or anything under
+`src/php/Rent/Store/`.** It already found three undetected
+regressions and one piece of dead safety code on the day it was written, and two more holes in the
+store's own suite the day that was added.
+
+### Testing & verification — the full contract (the store categories are in `store.md`)
+
+Required coverage, per spec §11 — non-negotiable once `src/` exists:
+
+- **Fixture-based parser tests.** One frozen payload per source under `tests/fixtures/rent/<source>/`.
+  Offline. No network in CI. A parser test that reaches the network is a monitoring check, not a test.
+- **Classifier tests.** ≥30 hand-labelled listing texts covering pure-LLI In'li, mixed CDC Habitat,
+  an explicit PLAI, an explicit PLS, and an ambiguous case. The suite must go red if the classifier
+  regresses. **Done** — `tests/fixtures/rent/tenure/corpus.json`, 154 cases, and the suite asserts all five
+  shapes are present so "30 easy ones" cannot satisfy it. The corpus is **146 synthetic + 8 CAPTURED**
+  (2026-08-20 onward — CDC Habitat cards, Cityloger detail pages, Logirep card + filter facets, and a
+  SeLoger alert CTA — the first captured from an EMAIL, and the first whose offending text belongs to
+  a portal's template rather than to anyone's listing copy;
+  the spec asks for real texts and until a source was live there were none. Append as sources come
+  online, never renumber captures). Every case declares its `provenance` and a test asserts the declared counts, so the gap
+  is visible as data. Replace them with captured texts as sources come online — append, never
+  renumber.
+- **Sabotage-verification is part of the classifier's test contract**, not an extra. See
+  `tests/sabotage-check.sh` and § "Common workflows" above for why a green suite is insufficient here.
+- **The surface matrix is the other half of that contract.** `tests/php/Rent/Core/SurfaceMatrixTest.php`
+  takes the cross product of the classifier's own excluded-or-undetermined vocabulary — read from
+  `LABELS`, `AMBIGUOUS_LABELS` and `PROCEDURAL` by reflection — and EVERY surface a listing presents,
+  and asserts no cell reaches a notification. It exists because eight review rounds each found a P0
+  of one shape: a correct rule applied to a subset of the surfaces it belongs on. A per-fixture
+  corpus cannot find those; it only covers the cells someone thought to write.
+  **Do not narrow the matrix to make a change pass** — an empty cell is a §1 hole, and the failure
+  message says which surface. Two rules for editing it: a new surface is added to `surfaces()` and
+  is opted INTO the counterweight by default, and a cell must be fed an input a real feed could
+  emit. Both were violated on its first outing — the field-name cell was fed a JSON key containing
+  spaces, so it passed while the two keys it was written for still matched.
+- **Criteria tests.** Table-driven, covering every hard disqualifier and every score component.
+- **Dedup tests.** Including the cross-portal fuzzy case, attacked from both sides (over-merge hides a
+  flat, under-merge triple-notifies one).

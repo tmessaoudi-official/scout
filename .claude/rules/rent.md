@@ -220,3 +220,58 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
 - **`detailRead` means the detail page YIELDED evidence, not that it was fetched** (audit 2026-10-02, P0-2). `RawListing::mergedWith()` used to set it unconditionally, so an HTTP-200 maintenance page, or a description selector that stopped matching, licensed a weak tenure signal on a mixed source as "examined, nothing excluding". Measured on the live store: 25 of 1036 In'li rows and 1 of 87 Cityloger rows were hydrated with only a title and a postcode, eight were judged LLI/50 MATCH on the source default alone and one was announced. It is now true only if the detail carries prose (`description`) or the structured declaration (`fields['tenureField']`) — NOT "any field": `fields` is the whole flattened extract and always holds `ref`. A later empty fetch never un-reads a listing. The total-failure case (a selector that misses on every hydrated page of a pass) already reaches source health through `PatternMissLog::escalate()`; a PARTIAL miss rate does not, by design. Stored snapshots keep their old flag. A row that is STILL PUBLISHED is re-judged on its next sighting (`Pipeline` runs `classify`, `recordVerdict` — which rewrites the snapshot — and `recordOutcome` for every sighted member; only an EXCLUDED reading is held durably), and the cache-hit path re-merges the stored title-and-postcode flat, so it fails closed to UNKNOWN/DIGEST [Verified 2026-10-02: the eight affected stored rows, re-classified with `detailRead=false`, all give UNKNOWN/0 DIGEST]. A row that is NO LONGER published is never re-sighted, so it is never re-judged, and `reclassify` reads the snapshot's stale `detailRead=true` too: of the eight, one was already announced, one was still sighted and six were delisted between 09-24 and 10-01 and sit as unnotified LLI/50 MATCH in the low-score queue until a rollup announces them as « vérifié, score bas » (a doubt presented as verified). Re-filed by the developer's decision on 2026-10-02 (six keys listed in `docs/plans/audit-2026-10-02.plan.md`): DIGEST / UNKNOWN / 0 through the Store API, snapshot flag cleared. Any FUTURE delisted row hydrated blank is not caught by this — the fix only changes rows that are sighted again.
 
 - **A RATE LIMIT IN A DOCBLOCK IS A CLAIM; THE 429's HEADERS ARE THE FACT (2026-10-08).** `NavitiaCommute` said "a documented quota of 20 000 requests a day"; PRIM's 429 says `x-ratelimit-limit-day: 1000`. Every harvested listing (out-of-area included) was looked up and failures are never cached, so the quota ran out and every later lookup was refused until the reset; that this happened DAILY is inferred from ~23 uncached lookups a pass × ~96 passes, not measured over days. Nothing counted that until C-10, and the first counted pass blamed the key. Two rules from it: **spend an external quota only on listings the location rule accepts** (`Criteria::matchesLocation()` is the one predicate; the engine and the planner both read it), and **read a limit off the API's own response** (`quotaDetailOf()`) rather than writing it down. Full record: `docs/ENGINEERING-NOTES.md` § "Transit enrichment", *"THE QUOTA IS 1000 REQUESTS A DAY"*.
+
+
+## Moved from CLAUDE.md on 2026-11-30 (instruction budget)
+
+Verbatim from `CLAUDE.md` (`docs/plans/instruction-budget.plan.md`); the heading there keeps a one-line index. A "§" reference below names a `CLAUDE.md` section.
+
+### Status narrative — the one-line digests (from the CLAUDE.md intro)
+
+- **`digest` announces an evidence-less row, `reclassify` skips one** (2026-08-23) — they look symmetrical and are not. `reclassify` judges on the v7 snapshot alone, and `--since` is refused until a classifier-version column exists.
+- **In'li is the first live source (2026-08-19)**: the `html` adapter (`HtmlSource` + `Selector`), `page_param` walks pages and `total_selector` checks the walk against the count the page states.
+- **Cityloger is the first source needing a second request (2026-08-21)**: its card carries no tenure, so `detail_map` reads the listing's detail page; the detail gate is the CACHE, not a predicate; a detail map's selectors must address the LISTING, never the page; `{page}` may appear inside `url`.
+- **Excluded vocabulary appears as ordinary French on eligible listings** (`plus`, `au plus près`, `bailleur social`): three fixes so far.
+- **A yield claim needs a date, and one source's measurement is never the tree's** (Cityloger 0 matches, 2026-08-22): `scout --domain=rent run --seed -v --source=<name>` on a throwaway `RENT_SCOUT_DB` prints every rejection with its reason.
+- **The notification carries postcode, departement, floor and lift (2026-08-22)** — hard rule 9 at the display layer: floor 0 is real, an unmentioned lift is `null`, not "sans ascenseur".
+- **Amenities ride the same line (Track 7, 2026-09-08), display only** — it rejects and scores nothing; the line reaches the digest and the rollup through `contextBits()`/`digestLine()`; the departement deliberately does not travel; reach figures are true of one bin on one day only, and the drain order is least-recently-sighted first, a starvation shape.
+- **Individual heating is penalised (Track 7-A, 2026-09-08)**: electric −35, gas −20, mode-stated-without-energy −20, stacking; the negation is read first; an unstated energy takes the base penalty only. Stated cost: `chauffage` reaches the stored text of only three of the eight sources.
+
+### LandlordRegistry (from § "Domain glossary")
+
+**Tier 5 has a substitution in front of it: `Core/LandlordRegistry` (2026-09-01, `dede8ac`).** It is
+not a sixth tier — it changes *whose* default tier 5 reads. A private-portal card whose advertiser
+names itself a bailleur is judged with **that landlord's** profile rather than the portal's, because
+a flat advertised by CDC Habitat on SeLoger is CDC Habitat's stock whichever window it is seen
+through. Four things about it are load-bearing, and none is obvious from the call site:
+
+- **It only ever tightens.** `stricterOf()` combines the portal's profile with the landlord's and
+  keeps the more restrictive; a landlord cannot make a source *less* careful than its own block.
+- **The input is a per-source `advertiser_pattern` regex.** A source that configures none gets no
+  substitution, so this narrows the SeLoger §1 residual rather than closing it — an anonymous
+  advertiser is exactly as exposed as before.
+- **A broken pattern is silent in the §1 direction**, which is why it joined the load-time
+  compile-check: `@preg_match` neither warns nor throws, the advertiser comes back `null`, the card
+  keeps the portal's own profile, and a landlord-advertised card on a `mixed_tenure: false` portal is
+  notified as `LIBRE` again — the exact hole this class closes, re-opened by a typo.
+- **`effectiveProfile()` returns the unknown-landlord profile directly for a recognised landlord with
+  no source block**, skipping `stricterOf()`. That is safe *only* because an excluded `default_tenure`
+  is refused at load; the dependency is real and was unstated until the C2 round-1 panel named it.
+
+
+## Moved from CLAUDE.md on 2026-11-30 — second tranche
+
+Verbatim from `CLAUDE.md` (`docs/plans/instruction-budget.plan.md`); CLAUDE.md keeps the operative rule.
+
+### §1 — the digest's two entrances (from § "The one non-negotiable rule")
+
+- **THE DIGEST HAS TWO ENTRANCES NOW, AND ITS TITLE MAY ONLY CLAIM THE ONE EVERY ENTRY EARNED.**
+  Track 1f's price-per-m² plausibility branch sends a listing whose rent and surface do not describe
+  the same dwelling — typically `LLI` at FULL confidence — into the same bin, so the rollup title
+  *"N annonce(s) au régime indéterminé"* asserted as doubtful a regime the classifier had settled.
+  `Core/DigestCause` is the discriminator and `Verdict::digest()` takes it with **no default**, so a
+  third route cannot inherit the §1 clause by omission. One entry that did not earn the clause
+  removes it for the whole batch: the entry bodies still carry every reason, so it says less rather
+  than something untrue. `scout digest` reads the cause off the STORED tenure — never re-forming a
+  verdict — and answers `OTHER` rather than naming the price branch, because the store records that
+  a row is not a tenure doubt and nothing about which route it was.

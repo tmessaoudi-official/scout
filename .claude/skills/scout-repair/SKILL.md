@@ -130,11 +130,11 @@ finding.
 
 ## Section 3 — INVENTORY TABLES
 
-`CLAUDE.md` § "Claude config in this repo" enumerates files. Diff it against `ls`:
+`CLAUDE.md` § "Claude config in this repo" names the hooks and agents; `.claude/rules/claude-config.md` enumerates the files. Diff them against `ls`:
 
 ```bash
 ls .claude/hooks/ .claude/agents/ .claude/skills/
-grep -n '\.claude/' CLAUDE.md | sed -n '/Claude config in this repo/,$p'
+grep -n '\.claude/' .claude/rules/claude-config.md CLAUDE.md   # the inventory moved to claude-config.md on 2026-11-30
 ```
 
 Both directions are mechanical in `drift-scan.sh` and pinned by `tests/test-drift-scan.sh` (2026-11-15):

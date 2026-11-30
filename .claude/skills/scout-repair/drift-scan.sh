@@ -615,6 +615,36 @@ grep -nE 'php tools/phpunit\.phar' .claude/agents/*.md .claude/progress.json REA
   | sed 's/^/P1  bare host `php tools\/phpunit.phar`, use `tools\/in-docker.sh php tools\/phpunit.phar` — /' \
   | cut -c1-220 >>"$FINDINGS" || true
 
+# ── S9: the always-loaded instruction budget (2026-11-30, docs/plans/instruction-budget.plan.md) ──
+# Claude Code warns once the instruction files a session loads pass 150,000 characters; this repo reached
+# 183,000 and was split to fit. What loads at session start is CLAUDE.md and every `.claude/rules/**/*.md`
+# WITHOUT a closed `paths:` frontmatter (an unclosed one loads everywhere, so it is counted). The five
+# global files (~/.claude/CLAUDE.md, RTK.md, RTK-local.md, THINKING.md, BLAST-RADIUS.md) took 83,702 of the
+# 150,000 on 2026-11-30 and are not in this repo, so the ceiling is this repo's SHARE: 64,000 leaves them
+# ~2,300 of growth, and this repo stood at 62,289 the same day. Characters, not bytes (`§` and `—` are
+# one each, as in Claude Code's own count).
+# When it reds, move reference text into the scoped rules file of its area and leave an index line; raising
+# the ceiling spends the global files' margin.
+say "── S9 always-loaded instruction budget"
+python3 - <<'PY' >>"$FINDINGS"
+import os, pathlib, re
+limit = int(os.environ.get('DRIFT_INSTRUCTION_MAX', '64000'))
+files = [pathlib.Path('CLAUDE.md')] if pathlib.Path('CLAUDE.md').is_file() else []
+for p in sorted(pathlib.Path('.claude/rules').rglob('*.md')):
+    lines = p.read_text(encoding='utf-8').split('\n')
+    close = next((i for i in range(1, len(lines)) if lines[i].strip() == '---'), None) if lines[0].strip() == '---' else None
+    if close is None or not any(re.match(r'paths:', l) for l in lines[1:close]):
+        files.append(p)
+sizes = {str(p): len(p.read_text(encoding='utf-8')) for p in files}
+total = sum(sizes.values())
+if total > limit:
+    top = ', '.join(f'{k} {v}' for k, v in sorted(sizes.items(), key=lambda kv: -kv[1])[:4])
+    print(f"P1  instruction budget: CLAUDE.md and the unscoped rules files load {total} characters at session start, "
+          f"over this repo's ceiling of {limit} ({top}) — move reference text into a path-scoped .claude/rules file "
+          f"and leave an index line; see drift-scan.sh § S9.")
+PY
+[[ $? -eq 0 ]] || printf 'P0  a drift-scan python section exited non-zero — it checked NOTHING. Re-run without --quiet and read the traceback; do not trust this run.\n' >>"$FINDINGS"
+
 # ── Tally from the findings file — the single source of both the report and the exit code ────────
 sort -u "$FINDINGS" > "$FINDINGS.u" && mv "$FINDINGS.u" "$FINDINGS"
 [[ -s "$FINDINGS" ]] && cat "$FINDINGS"
