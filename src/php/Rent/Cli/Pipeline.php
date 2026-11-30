@@ -672,15 +672,13 @@ final readonly class Pipeline
                 // ANOTHER row's reading and are deliberately NOT cleared — so promising it
                 // unconditionally sent the operator into a closed loop: re-refused and rewritten
                 // every pass, under an instruction saying there is a way out.
-                $reversible = \in_array($refusal['route'], ['lecture propre', 'jumeau'], true);
+                // The rule lives in `SectionOneGate::remedy()`, which every drain warning reads too.
                 $sectionOneRefused[] = sprintf(
                     '%s — §1 : %s (%s) — %s',
                     $sighting->dedupKey,
                     $refusal['detail'],
                     $refusal['route'],
-                    $reversible
-                        ? sprintf('`scout --domain=rent reclassify --reopen=%s` si c\'est une erreur', $sighting->dedupKey)
-                        : 'ce veto vient d\'une AUTRE annonce et n\'est pas effaçable ici — rouvrez celle-là si elle est erronée',
+                    SectionOneGate::remedy($refusal['route'], $sighting->dedupKey),
                 );
 
                 continue;

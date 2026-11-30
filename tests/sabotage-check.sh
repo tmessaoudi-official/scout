@@ -1680,9 +1680,17 @@ run_sabotage "the digest bin escapes the §1 gate (an excluded dwelling announce
 # its TWIN's; the GROUP and SAME-DWELLING vetoes live on ANOTHER row's reading and are deliberately
 # not cleared. Promising it unconditionally is a closed loop dressed as a way out — re-refused and
 # rewritten every pass, under an instruction saying there is an exit.
+# Since 2026-11-30 the rule is ONE method, `SectionOneGate::remedy()`, read by `Pipeline` and by the
+# five drain warnings (which had said « reclassify la revoit », a command that releases no vetoed row).
 run_sabotage "a §1 refusal promises --reopen for a veto --reopen cannot clear" \
-  src/php/Rent/Cli/Pipeline.php \
-  's%\$reversible = \\in_array(\$refusal\[.route.\], \[.lecture propre., .jumeau.\], true);%$reversible = true;%'
+  src/php/Rent/Cli/SectionOneGate.php \
+  's%return \\in_array(\$route, self::REOPENABLE, true)%return true%'
+
+# AND THE OTHER DIRECTION: an own or twin veto IS cleared by --reopen, and a warning that withholds it
+# leaves the operator with no named way out of a refusal that has one.
+run_sabotage "a §1 refusal --reopen can clear names no remedy" \
+  src/php/Rent/Cli/SectionOneGate.php \
+  's%private const REOPENABLE = \[self::ROUTE_OWN, self::ROUTE_TWIN\];%private const REOPENABLE = [];%'
 
 # THE REMAINDER LINE COUNTS WHAT WAS ANNOUNCED, NEVER WHAT WAS QUEUED. A row the §1 gate removed
 # from the mail was still counted as drained, so the line went silent while that row sat in

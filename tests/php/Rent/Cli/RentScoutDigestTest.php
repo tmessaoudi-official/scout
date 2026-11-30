@@ -470,6 +470,26 @@ final class RentScoutDigestTest extends TestCase
         self::assertDoesNotMatchRegularExpression('/(?<![0-9])[0-9]+ autre\\(s\\) en attente/', $all, 'its remainder is the real run\'s');
     }
 
+    /**
+     * A §1-VETOED ROW'S WARNING NAMES ONLY A REMEDY THAT WORKS (developer choice 2026-11-30). The five
+     * drain warnings said `scout --domain=rent reclassify` « la revoit », which never releases a row a
+     * veto holds. `Pipeline` had already learned the rule (C2 round 5): `--reopen=<clé>` clears the
+     * row's OWN and TWIN readings, while a GROUP or SAME-DWELLING veto lives on ANOTHER row's reading
+     * and is never cleared, so that warning must not name `--reopen=` at all. One method now speaks
+     * for every surface: `SectionOneGate::remedy()`.
+     */
+    private static function assertNamesTheReopen(string $out, string $key, bool $releases): void
+    {
+        self::assertStringNotContainsString('`scout --domain=rent reclassify` la revoit', $out, 'never a command that cannot reach the row');
+        if ($releases) {
+            self::assertStringContainsString('reclassify --reopen=' . $key, $out, 'its own or its twin\'s reading, which --reopen clears');
+            self::assertStringNotContainsString('pas effaçable', $out);
+        } else {
+            self::assertStringContainsString('n\'est pas effaçable ici', $out, 'another row\'s reading, which --reopen never clears');
+            self::assertStringNotContainsString('--reopen=', $out, 'so no --reopen is promised');
+        }
+    }
+
     /** Inside this class's criteria in every respect but one: it is a colocation. */
     private function sharedFlat(string $id): RawListing
     {
@@ -626,6 +646,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent, 'nothing announced, on either arm');
         self::assertStringContainsString('autre voie', $result['out'] . $result['err'], 'and the veto is said out loud');
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: true);
         $store = Store::open($root . '/state/rent-watch.sqlite3');
         self::assertFalse($store->wasNotified($key), 'nothing marked — `reclassify` owns verdict changes');
         self::assertSame(1, $store->pendingLowScoreCount(), 'left in the queue, not consumed');
@@ -701,6 +722,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent, 'the same flat is on record as PLS under its previous ad id');
         self::assertStringContainsString('même logement', $result['out'] . $result['err'], 'the DWELLING route, not the group or twin one');
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: false);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotifiedAs($key, 'MATCH'));
     }
 
@@ -745,6 +767,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent, 'the cluster holds an excluded member');
         self::assertStringContainsString('groupe', $result['out'] . $result['err']);
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: false);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key));
     }
 
@@ -766,6 +789,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent, 'a doubt whose twin is PLS is not announced');
         self::assertStringContainsString('jumeau', $result['out'] . $result['err'], 'and the refusal is said out loud');
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: true);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key), 'left waiting, not consumed');
     }
 
@@ -786,6 +810,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent);
         self::assertStringContainsString('groupe', $result['out'] . $result['err']);
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: false);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key));
     }
 
@@ -800,6 +825,7 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent);
         self::assertStringContainsString('même logement', $result['out'] . $result['err']);
+        self::assertNamesTheReopen($result['out'] . $result['err'], $key, releases: false);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key));
     }
 
@@ -1135,8 +1161,47 @@ final class RentScoutDigestTest extends TestCase
         self::assertSame(
             1,
             (int) $store->wasNotifiedAs($first, 'MATCH') + (int) $store->wasNotifiedAs($second, 'MATCH'),
-            'exactly one key left the queue — the refused one waits for `reclassify`',
+            'exactly one key left the queue — the refused one waits, `--reopen` named as its remedy',
         );
+        // The drain takes either retry first, so the refused key is read, never assumed.
+        $refused = $store->wasNotifiedAs($first, 'MATCH') ? $second : $first;
+        self::assertNamesTheReopen($result['out'] . $result['err'], $refused, releases: true);
+    }
+
+    /**
+     * THE OWN-READING ROUTE AT THE SAME SEAM: a concurrent pass records this row's OWN reading as PLS
+     * between two retries. `--reopen` clears an own reading, so this refusal names it, like the twin's.
+     */
+    public function testAnOwnReadingRecordedBetweenTwoRetriesNamesTheReopen(): void
+    {
+        $root = $this->tempRoot();
+        $first = $this->seedQueuedMatch($root, $this->queueable('inli', 'SEAM-OWN-1'));
+        $second = $this->seedQueuedMatch($root, new RawListing(
+            sourceName: 'inli', externalId: 'SEAM-OWN-2', title: 'Appartement 3 pièces',
+            description: 'Logement intermédiaire (LLI).', fields: ['financement' => 'LLI'],
+            commune: 'Sartrouville', postcode: '78500', rentCc: 1250, surfaceM2: 71.0, rooms: 3,
+        ));
+
+        $channel = $this->delivering();
+        $wrote = false;
+        $channel->onSend = function (\Scout\Core\Notify\Notification $sent) use ($root, $first, $second, &$wrote): void {
+            if ($wrote || $sent->kind !== NotificationKind::MATCH) {
+                return;
+            }
+            $update = $this->pdo($root)->prepare('UPDATE listings SET tenure = :t WHERE dedup_key IN (:a, :b)');
+            $update->execute(['t' => 'PLS', 'a' => $first, 'b' => $second]);
+            $wrote = true;
+        };
+
+        $result = $this->scout($root, ['digest'], $channel);
+
+        self::assertSame(0, $result['code'], $result['out'] . $result['err']);
+        self::assertTrue($wrote, 'premise: the concurrent writer ran');
+        self::assertCount(1, $channel->sent, 'the second retry met its own PLS reading at the gate');
+        self::assertStringContainsString('(lecture propre)', $result['out'] . $result['err'], 'premise: the OWN route refused, not another');
+        $store = Store::open($root . '/state/rent-watch.sqlite3');
+        $refused = $store->wasNotifiedAs($first, 'MATCH') ? $second : $first;
+        self::assertNamesTheReopen($result['out'] . $result['err'], $refused, releases: true);
     }
 
     /**

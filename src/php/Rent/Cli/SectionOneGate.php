@@ -51,7 +51,32 @@ use Scout\Rent\Store\Store;
  */
 final readonly class SectionOneGate
 {
+    /** The four routes, named once: `refuses()` returns one, `remedy()` reads it. */
+    public const ROUTE_OWN = 'lecture propre';
+    public const ROUTE_GROUP = 'groupe';
+    public const ROUTE_TWIN = 'jumeau';
+    public const ROUTE_DWELLING = 'même logement';
+
+    /** The routes `reclassify --reopen` clears: the row's OWN reading and its TWIN's. */
+    private const REOPENABLE = [self::ROUTE_OWN, self::ROUTE_TWIN];
+
     public function __construct(private Store $store, private Dedup $dedup) {}
+
+    /**
+     * THE ONE REMEDY A REFUSAL MAY NAME, for every surface that voices one (C2 round 5 in `Pipeline`;
+     * the drain's five warnings, developer choice 2026-11-30). `--reopen` clears the row's own and
+     * twin readings and re-judges it. The GROUP and SAME-DWELLING vetoes live on ANOTHER row's
+     * reading and are deliberately never cleared, so naming `--reopen` for them sends the operator
+     * round a closed loop: re-refused on every pass under an instruction saying there is a way out.
+     * The drains said `reclassify` « la revoit » instead, which re-reads UNKNOWN tenures only and so
+     * releases no vetoed row at all. A route this list does not name gets the no-promise wording.
+     */
+    public static function remedy(string $route, string $dedupKey): string
+    {
+        return \in_array($route, self::REOPENABLE, true)
+            ? sprintf('`scout --domain=rent reclassify --reopen=%s` si c\'est une erreur', $dedupKey)
+            : 'ce veto vient d\'une AUTRE annonce et n\'est pas effaçable ici — rouvrez celle-là si elle est erronée';
+    }
 
     /**
      * The first route that refuses to let this flat be announced as a match, or `null`.
@@ -69,14 +94,14 @@ final readonly class SectionOneGate
         //    that needs no other row to exist.
         $own = $this->store->tenure($dedupKey);
         if ($own !== null && $own->isExcluded()) {
-            return ['route' => 'lecture propre', 'tenure' => $own, 'detail' => 'cette annonce est elle-même au régime ' . $own->value];
+            return ['route' => self::ROUTE_OWN, 'tenure' => $own, 'detail' => 'cette annonce est elle-même au régime ' . $own->value];
         }
 
         // 2. THE CLUSTER. `group_key` is sticky and survives a survivorship flip, which is why it
         //    catches pairs the dwelling predicate has stopped matching.
         $group = $this->store->groupExcludedTenure($dedupKey);
         if ($group !== null) {
-            return ['route' => 'groupe', 'tenure' => $group, 'detail' => 'une annonce du même groupe est au régime ' . $group->value];
+            return ['route' => self::ROUTE_GROUP, 'tenure' => $group, 'detail' => 'une annonce du même groupe est au régime ' . $group->value];
         }
 
         // 3. THE OTHER TRACK (schema v12). Persisted precisely so a pass that does not fetch the
@@ -84,7 +109,7 @@ final readonly class SectionOneGate
         $twin = $this->store->twinTenure($dedupKey);
         if ($twin !== null && $twin['tenure']->isExcluded()) {
             return [
-                'route' => 'jumeau',
+                'route' => self::ROUTE_TWIN,
                 'tenure' => $twin['tenure'],
                 'detail' => 'le jumeau sur ' . $twin['source'] . ' est au régime ' . $twin['tenure']->value,
             ];
@@ -95,7 +120,7 @@ final readonly class SectionOneGate
         $dwelling = ExcludedDwellings::match($listing, $this->store->excludedDwellings(), $this->dedup);
         if ($dwelling !== null) {
             return [
-                'route' => 'même logement',
+                'route' => self::ROUTE_DWELLING,
                 'tenure' => $dwelling['tenure'],
                 'detail' => 'le même logement est au régime ' . $dwelling['tenure']->value
                     . ' sous ' . $dwelling['source'] . ' ' . $dwelling['externalId'],

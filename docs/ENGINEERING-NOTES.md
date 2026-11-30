@@ -1921,7 +1921,15 @@ announced. Left waiting it would have held a batch slot and been warned about on
 no way out (`reclassify` reads UNKNOWN tenures only); it had not been reached yet, 884 rows deep in a queue drained
 oldest-sighted first, ~50 a day. So **the rent drain now records a re-judged REJECT too** (developer ruling 2026-11-30): it leaves
 the queue, a dry run records nothing, and the remainder counts it as leaving. Over the 1 650 queued rows it
-was the only one to leave; a re-judged DIGEST (the price-per-m² branch) still waits for its next sighting. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
+was the only one to leave; a re-judged DIGEST (the price-per-m² branch) still waits for its next sighting.
+
+**The drains' §1-veto warnings now name a remedy that works** (developer choice 2026-11-30). Five warnings in
+`RentScout` (the doubt bin, the group, twin and same-dwelling vetoes of the low-score queue, and `pushRetries`)
+ended « `scout --domain=rent reclassify` la revoit ». `reclassify` re-reads UNKNOWN tenures only, so it releases no
+row a veto holds, and the live PAP row held by a same-dwelling PLS reading would have said so in every batch.
+`Pipeline` had learned the rule in C2 round 5 (`--reopen` clears an own or twin reading; a group or same-dwelling
+veto lives on another row and is never cleared, so promising it is a closed loop). That rule is now
+`SectionOneGate::remedy()`, with the route names as constants beside `refuses()`, and all six surfaces read it. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
 all 9 colocation-mentioning In'li rows were last sighted between 2026-08-28 and 2026-10-08, so none is still
 published, and a pass re-judges only what it sees (`reclassify` re-reads UNKNOWN tenures only, never these).
 A dry-run rollup's remainder counts a reject it would remove as leaving (round 2).

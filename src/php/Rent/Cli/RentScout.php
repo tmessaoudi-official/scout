@@ -1396,10 +1396,11 @@ final readonly class RentScout
             $refusal = $sectionOne->refuses($listing, $row['dedup_key']);
             if ($refusal !== null) {
                 $warnings[] = sprintf(
-                    '%s : §1 — %s (%s) — laissée en attente, `scout --domain=rent reclassify` la revoit',
+                    '%s : §1 — %s (%s) — laissée en attente ; %s',
                     $row['dedup_key'],
                     $refusal['detail'],
                     $refusal['route'],
+                    SectionOneGate::remedy($refusal['route'], $row['dedup_key']),
                 );
 
                 continue;
@@ -1478,9 +1479,10 @@ final readonly class RentScout
                 $groupVeto = $store->groupExcludedTenure($key);
                 if ($groupVeto !== null) {
                     $warnings[] = sprintf(
-                        '%s : régime « %s » retenu contre son groupe — laissée en attente, `scout --domain=rent reclassify` la revoit',
+                        '%s : régime « %s » retenu contre son groupe — laissée en attente ; %s',
                         $key,
                         $groupVeto->value,
+                        SectionOneGate::remedy(SectionOneGate::ROUTE_GROUP, $key),
                     );
 
                     continue;
@@ -1488,10 +1490,11 @@ final readonly class RentScout
                 $twin = $store->twinTenure($key);
                 if ($twin !== null && ($twin['tenure']->isExcluded() || $twin['tenure'] === Tenure::UNKNOWN)) {
                     $warnings[] = sprintf(
-                        '%s : l\'autre voie (%s) la dit « %s » — laissée en attente, `scout --domain=rent reclassify` la revoit',
+                        '%s : l\'autre voie (%s) la dit « %s » — laissée en attente ; %s',
                         $key,
                         (string) $twin['source'],
                         $twin['tenure']->value,
+                        SectionOneGate::remedy(SectionOneGate::ROUTE_TWIN, $key),
                     );
 
                     continue;
@@ -1546,10 +1549,11 @@ final readonly class RentScout
                 $dwellingVeto = ExcludedDwellings::match($listing, $excludedDwellings, $dwellingDedup);
                 if ($dwellingVeto !== null) {
                     $warnings[] = sprintf(
-                        '%s : régime exclu (%s) déjà relevé sur le même logement — %s — laissée en attente, `scout --domain=rent reclassify` la revoit',
+                        '%s : régime exclu (%s) déjà relevé sur le même logement — %s — laissée en attente ; %s',
                         $key,
                         $dwellingVeto['tenure']->value,
                         $dwellingVeto['source'] . ' ' . $dwellingVeto['externalId'],
+                        SectionOneGate::remedy(SectionOneGate::ROUTE_DWELLING, $key),
                     );
 
                     continue;
@@ -1780,10 +1784,11 @@ final readonly class RentScout
             $refusal = $sectionOne->refuses($entry['listing'], $entry['key']);
             if ($refusal !== null) {
                 $this->warn(sprintf(
-                    '%s : §1 — %s (%s) — laissée en attente, `scout --domain=rent reclassify` la revoit',
+                    '%s : §1 — %s (%s) — laissée en attente ; %s',
                     $entry['key'],
                     $refusal['detail'],
                     $refusal['route'],
+                    SectionOneGate::remedy($refusal['route'], $entry['key']),
                 ));
 
                 continue;
