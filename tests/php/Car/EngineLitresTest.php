@@ -95,6 +95,7 @@ final class EngineLitresTest extends TestCase
         yield 'a bare 3-digit number is a power, not a size' => ['V8 550', null];
         yield 'a 3-digit number with its unit is a size' => ['998 cc', 0.998];
         yield 'CMQ in lower case' => ['999 cmq', 0.999];
+        yield 'Autohero JSON-LD, a sub-litre engine (the target range is all 3-digit)' => ['998 CMQ', 0.998];
         yield 'cm 3 with a space' => ['875 cm 3', 0.875];
     }
 
