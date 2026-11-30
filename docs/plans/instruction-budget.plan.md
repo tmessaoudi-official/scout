@@ -11,6 +11,8 @@ the global files are a follow-up. **This file is the plan; no move was made in t
 - [2026-11-16 19:47] AGREED: This session writes and commits the plan only; the moves run in a later session (developer chose 'Plan only, stop').
 - [2026-11-16 19:47] ASSUMED (review): Triggers stay always-loaded, only reference moves: expertise-core §5 and §8 and every command-run trap stay, because a path-scoped rule never loads for a command (advisor 3C round 1; /rules-split passive-presence rule). Alternative: move §5 to EXPERTISE-REFERENCE for ~3.3k more.
 - [2026-11-16 19:47] ASSUMED (review): Keep a one-line inventory of the six hook/agent basenames in CLAUDE.md so drift-scan S3 stays green, rather than teaching S3 to read the new rules file. Alternative: edit drift-scan S3 and tests/test-drift-scan.sh.
+- [2026-11-30 14:22] AGREED: Repo files only, expertise-core untouched: step 6 is skipped, narrowing the 2026-11-16 entry; accept the measured ~147k (wc -m) with the step-7 budget guard instead of the 145k target (developer chose 'Accept ~147k + guard', 2026-11-30).
+- [2026-11-30 14:22] AGREED: Ratified both 2026-11-16 ASSUMED entries: triggers stay always-loaded; a six-basename inventory line stays in CLAUDE.md for drift-scan S3 (developer, 2026-11-30).
 
 ## Formal Plan
 

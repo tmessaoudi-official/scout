@@ -31,7 +31,7 @@ printf '\n  static\n\n'
 last_from="$(grep -E '^FROM ' Dockerfile | tail -1)"
 check "the LAST Dockerfile stage is the runtime image, not dev" \
   bash -c '! grep -qE " AS dev$" <<<"$1"' _ "$last_from"
-check "a dev stage exists" grep -qE '^FROM php:\$\{PHP_VERSION\}-cli AS dev$' Dockerfile
+check "a dev stage exists" grep -qE '^FROM php:\$\{PHP_VERSION\}-nts AS dev$' Dockerfile
 check "compose.dev.yaml has its own project name (not the watchers')" grep -qE '^name: scout-dev$' compose.dev.yaml
 check "compose.yaml is not given a dev service" \
   bash -c '! docker compose config --services | grep -qx dev'
@@ -52,6 +52,30 @@ tools_missing="$(run bash -c 'for t in php composer dirmngr git sqlite3 jq pytho
 check "PyYAML importable (test-ci-workflow skips its checks without it)" run python3 -c 'import yaml'
 check "gpg can create its keyring in the mapped home" run gpg --batch --list-keys
 check "pcntl is loaded (the watcher's clean shutdown)" run php -r 'exit(extension_loaded("pcntl") ? 0 : 1);'
+
+# EVERY ext-* composer.json requires, in BOTH images, read from composer.json rather than listed here.
+# php:8.5-cli bundled mbstring and php:8.6-cli does not (measured 2026-11-30): the 8.6 bump built
+# cleanly, and every watcher then died at startup on `mb_check_encoding()` undefined, in a restart loop.
+# Nothing checked the image against the declared requirements, and composer's platform check is not
+# generated here. The runtime image is required, not skipped: a skipped check here is how that shipped.
+read -ra exts < <(python3 -c 'import json; print(" ".join(k[4:] for k in json.load(open("composer.json"))["require"] if k.startswith("ext-")))')
+(( ${#exts[@]} > 0 )) && ok "composer.json declares its ext-* requirements (${exts[*]})" || no "no ext-* read from composer.json — the two checks below would be vacuous"
+# The probe must PRINT a sentinel to pass: compose writes container chatter on stderr, so stderr is
+# dropped, and a php that died would otherwise print nothing and read as "nothing missing".
+probe='$m = []; foreach (array_slice($argv, 1) as $e) { if (!extension_loaded($e)) { $m[] = $e; } } echo $m === [] ? "ALL-LOADED" : "missing: " . implode(" ", $m);'
+dev_got="$(run php -r "$probe" -- "${exts[@]}" 2>/dev/null)"
+[[ "$dev_got" == ALL-LOADED ]] && ok "the dev image loads every ext-* composer.json requires" || no "dev image: ${dev_got:-probe printed nothing}"
+if docker image inspect scout:local >/dev/null 2>&1; then
+  rt_got="$(docker run --rm --entrypoint php scout:local -r "$probe" -- "${exts[@]}" 2>/dev/null)"
+  [[ "$rt_got" == ALL-LOADED ]] && ok "the runtime image scout:local loads every ext-* composer.json requires" || no "runtime image scout:local: ${rt_got:-probe printed nothing}"
+else
+  no "runtime image scout:local absent — docker compose build (this check must not pass by skipping)"
+fi
+# NTS in both images. Docker Library's `php:8.6-cli` tag is a ZTS build (8.5-cli was NTS; measured
+# 2026-11-30); the watchers have always run NTS and CI's setup-php is NTS, so `-nts` is the base tag.
+nts='echo PHP_ZTS ? "ZTS" : "NTS";'
+[[ "$(run php -r "$nts" 2>/dev/null)" == NTS ]] && ok "the dev image is an NTS build" || no "the dev image is not NTS"
+[[ "$(docker run --rm --entrypoint php scout:local -r "$nts" 2>/dev/null)" == NTS ]] && ok "the runtime image is an NTS build" || no "the runtime image is not NTS"
 
 host_uid="$(id -u)"
 [[ "$(run id -u 2>/dev/null)" == "$host_uid" ]] && ok "the container runs as the invoking uid" || no "uid not mapped"

@@ -69,7 +69,7 @@ Workflow: `legal_risk: true` needs `--i-accept-legal-risk` per invocation; `/qa-
 | adds a persisted safety fact | ask at what scope it is decided (cluster, not row); write it on every member, read the most restrictive  [Observed: 2026-08-30] |
 
 ## 6. Machine facts that mislead
-- The HOST php is a dev/ZTS/DEBUG/GCOV build (8.7.0-dev, re-checked 2026-10-02): never run the suite on it. The dev image (`tools/in-docker.sh …`) runs PHP 8.5.11 NTS, PCRE2 10.44, GNU grep. A JIT assertion abort (exit 134) is the host harness, not detection. CI keeps `setup-php`: PCRE2 10.42, PRODUCTION ini (developer ruling, docs/plans/dockerize.plan.md).  [Observed: 2026-09-26, 2026-10-02, 2026-10-03]
+- The HOST php is a dev/ZTS/DEBUG/GCOV build (8.7.0-dev, re-checked 2026-10-02): never run the suite on it. The dev image (`tools/in-docker.sh …`) runs PHP 8.6.0 NTS (base tag `-nts`: 8.6's `-cli` is ZTS and lacks mbstring, 2026-11-30), PCRE2 10.44, GNU grep. A JIT assertion abort (exit 134) is the host harness, not detection. CI keeps `setup-php`: PCRE2 10.42, PRODUCTION ini (developer ruling, docs/plans/dockerize.plan.md).  [Observed: 2026-09-26, 2026-10-02, 2026-10-03]
 - `uptime` prints LOCAL time (CEST); use `date -u`.  [Observed: 2026-09-14]
 
 ## 7. Known stale or contested (check before quoting; full list REFERENCE §11)

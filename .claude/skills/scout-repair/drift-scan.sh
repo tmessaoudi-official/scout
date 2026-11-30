@@ -604,7 +604,7 @@ fi
 
 # ── S6: the surfaces that tell Claude or a human how to run the suite use the dev toolchain ──────
 # `tools/in-docker.sh` is the one way to run php here (CLAUDE.md § "Run everything in Docker"): the
-# host's php is an 8.7-dev ZTS/DEBUG/GCOV build, not the 8.5 NTS the watchers run. A bare
+# host's php is an 8.7-dev ZTS/DEBUG/GCOV build, not the 8.6 NTS the watchers run. A bare
 # `php tools/phpunit.phar` in a reviewer charter, the progress adapter or the README sends the next
 # session to the wrong interpreter, and nothing else would notice — the suite passes on both.
 # Scoped to the surfaces that were converted: CLAUDE.md legitimately NAMES the host command in its

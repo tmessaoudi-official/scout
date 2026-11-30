@@ -60,7 +60,7 @@ else
 fi
 
 # The toolchain this repo forces — a change to any of these is a change CI would silently stop honouring.
-check "pins PHP 8.5"                         has "php-version: '8.5'"
+check "pins PHP 8.6"                         has "php-version: '8.6'"
 check "generates the --dev autoloader"       has "composer dump-autoload --dev"
 check "fetches the pinned runner"            has "tools/fetch-phpunit.sh"
 

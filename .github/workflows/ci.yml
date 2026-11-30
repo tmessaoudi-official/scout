@@ -34,10 +34,10 @@ name: CI
 #     replace the SHA and the comment:
 #       git ls-remote --tags https://github.com/actions/checkout 'refs/tags/v7*' | sort -k2 -V
 #     (the `^{}` line is the commit an annotated tag points to; setup-php tags carry no `v`).
-#     Base images (php:8.5-cli, composer:2) stay on TAGS on purpose: the floating patch tag is how
+#     Base images (php:8.6-nts, composer:2) stay on TAGS on purpose: the floating patch tag is how
 #     PHP security fixes reach the watchers on each rebuild, and the three Dockerfile stages share
 #     one PHP_VERSION ARG that a digest pin would have to bypass.
-#   - PHP is 8.5, no Composer runtime deps. `composer dump-autoload --dev` generates the PSR-4
+#   - PHP is 8.6, no Composer runtime deps. `composer dump-autoload --dev` generates the PSR-4
 #     autoloader (the `--dev` is load-bearing: without it the corpus suite errors "Class not found").
 #   - The runner is PHPUnit's official PHAR, fetched by tools/fetch-phpunit.sh against a pinned
 #     SHA-256 AND a PGP signature checked against the key committed at tools/keys/ (no keyserver
@@ -95,10 +95,10 @@ jobs:
             exit 1
           fi
 
-      - name: Set up PHP 8.5
+      - name: Set up PHP 8.6
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # 2.40.0
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: mbstring, curl, dom, iconv, pdo_sqlite, sqlite3, openssl
           coverage: none
           tools: composer
@@ -285,10 +285,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
-      - name: Set up PHP 8.5
+      - name: Set up PHP 8.6
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962  # 2.40.0
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: mbstring, curl, dom, iconv, pdo_sqlite, sqlite3, openssl
           coverage: none
           tools: composer

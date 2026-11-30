@@ -26,7 +26,7 @@ matches. It runs three **domains** today:
 domain is refused, because a defaulting dispatcher silently runs the wrong watcher. The domain
 registry is `src/php/Cli/Domains.php`; adding another domain is one entry there.
 
-No runtime Composer dependencies. PHP 8.5, PSR-4 `Scout\` → `src/php/`, `vendor/` is 56 KB of
+No runtime Composer dependencies. PHP 8.6 (NTS), PSR-4 `Scout\` → `src/php/`, `vendor/` is 56 KB of
 generated autoloader. The test runner is PHPUnit's official PHAR at `tools/phpunit.phar`
 (gitignored; `bash tools/fetch-phpunit.sh` pins its SHA-256).
 

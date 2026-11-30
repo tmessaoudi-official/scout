@@ -251,7 +251,7 @@ impossible by design rather than by omission (`docs/PHORJ-REQUIREMENTS.md`).
 | Fixtures | `tests/fixtures/<domain>/<source>/` | Frozen HTML/JSON payloads, and frozen `.eml` alerts for an `email_alert` source. Parser tests run **offline**. No network in CI. |
 | Classifier corpus | `tests/fixtures/rent/tenure/corpus.json` | **Language-neutral.** Read by both implementations — that shared file is what makes the differential test mean anything. |
 
-PHP is **8.5**, no runtime dependencies, PSR-4 `Scout\` → `src/php/`. The test runner is
+PHP is **8.6** (NTS), no runtime dependencies, PSR-4 `Scout\` → `src/php/`. The test runner is
 PHPUnit's official PHAR, not a Composer dev dependency — see `README.md` § Getting started for why.
 
 Every source implements the same interface — no exceptions:
@@ -559,7 +559,7 @@ reads back. No repo copy of that hook exists: global-is-reference ruling, 2026-0
 The host needs **Docker and nothing else**. Every test, guard script, `composer` call and `bin/scout`
 verb that is not a watcher runs in the `dev` image, through ONE wrapper: `tools/in-docker.sh <command…>`.
 Never `php`, `composer`, `python3`, `sqlite3`, `jq`, `shellcheck` or `yamllint` from the host `PATH` —
-this box's `php` is an 8.7-dev ZTS/DEBUG/GCOV build, and the container's is the 8.5 NTS the watchers run.
+this box's `php` is an 8.7-dev ZTS/DEBUG/GCOV build, and the container's is the 8.6 NTS the watchers run.
 
 | Command | Replaces | Notes |
 |---|---|---|

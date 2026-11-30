@@ -16,8 +16,12 @@
 #
 # One ARG for all three stages: the dev image the gates run in and the runtime image the watchers run
 # must be the same PHP, and two literal tags can drift apart on a rebuild of only one of them.
-ARG PHP_VERSION=8.5
-FROM php:${PHP_VERSION}-cli AS build
+# The tag is `-nts`, not `-cli`: from 8.6 Docker Library's `-cli` tag is a ZTS build (8.5-cli was NTS,
+# measured 2026-11-30), and the watchers and CI's setup-php are NTS. `php:8.5-nts` does not exist, so
+# a rollback to 8.5 also means `-cli` here (and composer.json's `php` floor). tests/test-in-docker.sh
+# asserts both images are NTS and load every `ext-*` in composer.json.
+ARG PHP_VERSION=8.6
+FROM php:${PHP_VERSION}-nts AS build
 
 # Composer is needed only to write the autoload map, so it never reaches the runtime image.
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -36,25 +40,26 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-int
 # and nothing else. It sits BEFORE the runtime stage on purpose — `docker compose build` with no
 # `target:` builds the LAST stage, and that must stay the runtime image the watchers run.
 #
-# `php:8.5-cli` ships none of what the gates call, measured: no git (test-backup-state, the deploy
+# `php:8.6-nts` ships none of what the gates call, measured: no git (test-backup-state, the deploy
 # verifier's tests), sqlite3 (backup-state.sh), gpg (fetch-phpunit.sh verifies a signature with it),
 # jq, python3 + PyYAML (test-ci-workflow and drift-scan skip or die without them), shellcheck or
 # yamllint. `dirmngr` was needed to fetch the PHPUnit signing key from a keyserver; since 2026-11-16
 # the keys are committed at tools/keys/ and fetch-phar.sh asks no keyserver (it refuses a signature it
 # cannot check), so dirmngr is kept only as gpg's own companion. A gate whose tool is missing SKIPS rather than failing, so each one is installed here —
 # an image without them would report green for checks that never ran.
-FROM php:${PHP_VERSION}-cli AS dev
+FROM php:${PHP_VERSION}-nts AS dev
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates dirmngr git gnupg jq python3 python3-yaml shellcheck sqlite3 unzip yamllint \
     && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-install -j"$(nproc)" pcntl
+    && docker-php-ext-configure mbstring --disable-mbregex \
+    && docker-php-ext-install -j"$(nproc)" mbstring pcntl
 # An arbitrary uid has no passwd entry and so no writable $HOME; compose sets HOME explicitly.
 ENV TZ=Europe/Paris
 
 # ── runtime ───────────────────────────────────────────────────────────────────────────────────────
-FROM php:${PHP_VERSION}-cli
+FROM php:${PHP_VERSION}-nts
 
 # The extensions the code actually uses, verified against the source rather than copied from
 # `composer.json` — which understated them until 2026-08-22:
@@ -66,8 +71,12 @@ FROM php:${PHP_VERSION}-cli
 #   mbstring    Text folding, throughout the classifier
 #   pcntl       clean shutdown
 #
-# **`php:8.5-cli` already ships every one of them except `pcntl`** (checked with `php -m` against the
-# image, not assumed), so only that one is built here. The first version of this file installed the
+# **`php:8.6-nts` ships every one of them except `mbstring` and `pcntl`** (checked with `php -m`
+# against the image, not assumed), so only those two are built here. `php:8.5-cli` bundled `mbstring`
+# and 8.6 does not — measured 2026-11-30, the ONLY line `php -m` differs by — and the first 8.6 image
+# built cleanly and then failed every watcher at startup on `mb_check_encoding()`; tests/test-in-docker.sh
+# now checks both images against composer.json's `ext-*`. `--disable-mbregex` because no code calls
+# `mb_ereg*` (git grep, same day), so the oniguruma library 8.5's build carried is not needed. The first version of this file installed the
 # lot, and the build FAILED: `docker-php-ext-install dom` recompiles the extension, and PHP 8.4+'s
 # DOM parses HTML5 through **lexbor**, whose headers are not in the image — `fatal error:
 # lexbor/html/parser.h: No such file or directory`. Reinstalling an extension the base image already
@@ -79,7 +88,8 @@ FROM php:${PHP_VERSION}-cli
 # `pcntl` needs no external library. WatchLoop guards its absence, but a deployed watcher that
 # cannot finish the pass in flight on SIGTERM produces duplicate notifications on every redeploy —
 # so it belongs in the image even though the code survives without it.
-RUN docker-php-ext-install -j"$(nproc)" pcntl
+RUN docker-php-ext-configure mbstring --disable-mbregex \
+    && docker-php-ext-install -j"$(nproc)" mbstring pcntl
 
 # Q34: a container without TZ runs UTC, so the 08:00 digest silently becomes 10:00 Paris in summer.
 # `bin/scout` reads this; the default here matches `.env.example` and compose can override it.
