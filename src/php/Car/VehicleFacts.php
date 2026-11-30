@@ -142,7 +142,10 @@ final class VehicleFacts
         if (preg_match('~(?<![\w.,])(\d)[.,](\d{1,2})(?![\d.,])~', $key, $m) === 1) {
             return self::plausible((float) ($m[1] . '.' . $m[2]));
         }
-        if (preg_match('~(?<![\w.,])(\d{1,2}(?:[ \x{00A0}\x{202F}]?\d{3})|\d{2,3})(?![\d.,])~u', $key, $m) === 1) {
+        // Four digits are a displacement on their own; two or three are a POWER as often as a size
+        // (`TCe 90`, `V8 550`), so they count only with a cc unit beside them.
+        if (preg_match('~(?<![\w.,])(\d{1,2}(?:[ \x{00A0}\x{202F}]?\d{3}))(?![\d.,])|(?<![\w.,])(\d{2,3})\s*(?:cc|cmq|cm\s*(?:3|³))(?![a-z])~u', $key, $m) === 1) {
+            $m[1] = $m[1] !== '' ? $m[1] : $m[2];
             $cc = (int) preg_replace('~\D~', '', $m[1]);
 
             return $cc === 0 ? null : self::plausible($cc / 1000);

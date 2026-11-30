@@ -90,6 +90,12 @@ final class EngineLitresTest extends TestCase
         yield 'a power in kW is not a displacement' => ['100 kW', null];
         yield 'implausibly small' => ['49 cm3', null];
         yield 'implausibly large' => ['12000 cm3', null];
+        // A bare 3-digit number is a POWER as often as a size (`TCe 90`, `V8 550`): read only with a
+        // unit, or a 550 ch engine is a 0.55 L one and rejected (6C round 1, 2026-11-30).
+        yield 'a bare 3-digit number is a power, not a size' => ['V8 550', null];
+        yield 'a 3-digit number with its unit is a size' => ['998 cc', 0.998];
+        yield 'CMQ in lower case' => ['999 cmq', 0.999];
+        yield 'cm 3 with a space' => ['875 cm 3', 0.875];
     }
 
     #[DataProvider('structured')]

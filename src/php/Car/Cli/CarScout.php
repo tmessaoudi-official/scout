@@ -706,7 +706,7 @@ final readonly class CarScout
             }
         }
         $store = $this->store();
-        [$entries, $waiting, $unreadable, $retries] = $this->collectRollup($store);
+        [$entries, $waiting, $unreadable, $retries] = $this->collectRollup($store, record: !$dryRun);
         foreach ($unreadable as $warning) {
             $this->warn($warning);
         }
@@ -780,7 +780,7 @@ final readonly class CarScout
      * landing zone still empties. The two drains differ deliberately — the car domain has no §1
      * landing zone to keep open — and now both say so.
      */
-    private function collectRollup(VehicleStore $store): array
+    private function collectRollup(VehicleStore $store, bool $record): array
     {
         $entries = [];
         $retries = [];
@@ -827,12 +827,17 @@ final readonly class CarScout
                     // waiting "for a human to look at"; the queue is read oldest first, 50 at a time,
                     // and most such rows are never sighted again, so they sat at the head for ever.
                     // The engine filter alone put 423 there. Never announced either way; warned once.
-                    $store->recordVerdict($row['dedup_key'], $judged, $car);
+                    // `--dry-run` promises *rien n'a été marqué*: it says what a real run would
+                    // do and records nothing (6C round 1, 2026-11-30).
+                    if ($record) {
+                        $store->recordVerdict($row['dedup_key'], $judged, $car);
+                    }
                     $warnings[] = sprintf(
-                        '%s re-jugée %s aujourd\'hui (%s) — retirée de la file, jamais annoncée',
+                        '%s re-jugée %s aujourd\'hui (%s) — %s, jamais annoncée',
                         $row['dedup_key'],
                         $judged->outcome->value,
                         implode(' ; ', $judged->reasons),
+                        $record ? 'retirée de la file' : 'serait retirée de la file',
                     );
 
                     continue;
@@ -932,7 +937,7 @@ final readonly class CarScout
     /** The daily floor — silent when nothing is queued, marker written only after delivery. */
     private function floorRollup(Notifier $notifier, VehicleStore $store, string $now): void
     {
-        [$entries, $waiting, $warnings, $retries] = $this->collectRollup($store);
+        [$entries, $waiting, $warnings, $retries] = $this->collectRollup($store, record: true);
         // WARNINGS FIRST — an empty batch can carry them (C2 round 7, the rent floor's twin). Every
         // queued car can be skipped (re-judged REJECT today, an unreadable snapshot) while nothing
         // is left to announce, and `--watch` is the deployed mode: returning above this loop meant

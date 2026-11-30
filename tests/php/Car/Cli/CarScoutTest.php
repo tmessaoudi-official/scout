@@ -362,6 +362,23 @@ final class CarScoutTest extends TestCase
         self::assertStringNotContainsString('re-jugée REJECT', $again['out'] . $again['err'], 'warned once, not on every rollup');
     }
 
+    /**
+     * A DRY RUN RECORDS NOTHING, the re-judged REJECT included (6C round 1, 2026-11-30). The drain
+     * that records it is shared with `rollup --dry-run`, whose whole promise is *rien n'a été marqué*.
+     */
+    public function testADryRunLeavesAQueuedCarTodaysRulesRejectInTheQueue(): void
+    {
+        $key = $this->queueACarTheRulesNowReject();
+        $before = \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount();
+
+        $r = $this->scout(['--domain=car', 'rollup', '--dry-run'], new CarRecordingChannel());
+
+        self::assertSame(1, $before, 'premise: the car is queued');
+        self::assertStringContainsString('re-jugée REJECT', $r['out'] . $r['err'], 'the dry run still says what a real run would do');
+        self::assertSame($before, \Scout\Car\VehicleStore::open($this->db)->pendingRollupCount(), 'and records nothing');
+        self::assertFalse(\Scout\Car\VehicleStore::open($this->db)->wasNotified($key));
+    }
+
     /** The daily floor refuses it too — one implementation, both call sites. */
     public function testTheFloorAlsoRefusesACarTodaysRulesReject(): void
     {

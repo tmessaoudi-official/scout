@@ -5002,7 +5002,15 @@ run_sabotage "engine: an unstated engine size is read as small" \
 
 run_sabotage "rollup: a queued car re-judged REJECT is left in the queue" \
   src/php/Car/Cli/CarScout.php \
-  's%                    \$store->recordVerdict(\$row\[.dedup_key.\], \$judged, \$car);%                    $judged = $judged;%'
+  's%                        \$store->recordVerdict(\$row\[.dedup_key.\], \$judged, \$car);%                        $judged = $judged;%'
+
+run_sabotage "rollup: a dry run records the re-judged REJECT anyway" \
+  src/php/Car/Cli/CarScout.php \
+  's%                    if (\$record) {%                    if (true) {%'
+
+run_sabotage "engine: a bare 3-digit power on a Motorisation line reads as a size" \
+  src/php/Car/VehicleFacts.php \
+  's%(?:cc|cmq|cm\\s\*(?:3|³))(?!\[a-z\])%(?:cc|cmq|cm\\s*(?:3|³))?(?![a-z])%'
 
 run_sabotage "engine: the structured displacement is ignored, only the title answers" \
   src/php/Car/VehicleFacts.php \

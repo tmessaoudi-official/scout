@@ -1906,4 +1906,14 @@ already notified before the filter existed).
 **The car rollup drain now RECORDS a re-judged REJECT (developer ruling 2026-11-30).** It used to leave the
 row queued "for a human to look at"; the queue is read 50 at a time, OLDEST first, and most such rows are
 never sighted again, so they sat at its head for ever. The engine filter alone would have put 423 there.
-Never announced either way; the warning now prints once.
+Never announced either way; the warning now prints once. `rollup --dry-run` shares that drain and records
+nothing: its warning says *serait retirée de la file* (the 6C review found the first cut recording on a dry run).
+
+**Three facts the 6C review measured rather than assumed.** A structured engine field's bare 2–3 digit number
+counts as cc only with a unit (`cc`, `cmq`, `cm3`), because a Motorisation line that carries only a power
+(`V8 550`) otherwise reads as a 0.55 L engine; a bare 4-digit number is still a size. Electric cars are not
+exempted from the reject, because the only one of 390 stored electric cards with a size is a Ford Puma 1.0
+Flexifuel mHEV the source labels electric, a real 1.0 L petrol engine. And the rent drain needed no change: it
+re-judges every queued MATCH with today's `CriteriaEngine`, so the one stored SeLoger colocation still pending
+(`Collocation bagenux proche métro 4`, a snapshot of 2.9 kB) is re-judged REJECT on colocation and left waiting
+with a warning, never announced.
