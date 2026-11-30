@@ -1494,11 +1494,11 @@ final readonly class RentScout
                         $key,
                         (string) $twin['source'],
                         $twin['tenure']->value,
-                        // A DOUBT on the other track clears only when both routes are judged together
-                        // again (rent.md); `--reopen` would clear it by hand, which nobody ruled, so the
-                        // doubt names no command. An EXCLUDED twin is `--reopen`'s to clear.
+                        // A DOUBT on the other track resolves when that route is later judged eligible
+                        // (`Store::recordTwin()`); settling it by hand with `--reopen` is a choice nobody
+                        // ruled, so a doubt names no command. An EXCLUDED twin gets `remedy()`'s answer.
                         $twin['tenure'] === Tenure::UNKNOWN
-                            ? 'elle attend que les deux voies soient rejugées ensemble'
+                            ? 'elle attend que l\'autre voie soit rejugée éligible'
                             : SectionOneGate::remedy(SectionOneGate::ROUTE_TWIN, $key),
                     );
 

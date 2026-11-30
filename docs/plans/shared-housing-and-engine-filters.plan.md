@@ -146,7 +146,7 @@ Every change is code plus one config key per domain. Two ways back:
 ### Blocked
 ### Needs input
 - Ratify or reject the ASSUMED (review) entries above, and Q42 (« idéal colocation » rejects by default).
-- A PAP row (`pap:id:…r465501912`) is held by a same-dwelling PLS veto and sits in every low-score batch; its warning points at `reclassify`, which cannot reach it. Recording it is a §1 decision, not taken here.
+- A PAP row (`pap:id:…r465501912`) is held by a same-dwelling PLS veto and sits in every low-score batch; since e8f40f0 its warning says the veto comes from ANOTHER listing and is not clearable here, without printing that listing's `dedup_key`. Printing it, or recording the row, is a §1 decision, not taken here.
 ### Needs research
 ### Fragile
 - **A filter that rejects silently is invisible when it over-rejects.** Both replays must show their exact newly-rejected sets, and the rent replay must show its newly-kept set as well.

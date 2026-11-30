@@ -137,7 +137,7 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   **Every surface that NAMES a remedy for a §1 refusal does it through ONE method, `SectionOneGate::remedy()`**
   (2026-11-30; the rollup filters and the promotion veto name none): `--reopen=<clé>` for an own or EXCLUDED
   twin reading, *« n'est pas effaçable ici »* for a group or same-dwelling veto, and no command for an
-  UNDETERMINED twin (a doubt waits for both routes to be judged together). The five drain warnings had said `reclassify` « la revoit », which releases no vetoed
+  UNDETERMINED twin (a doubt resolves when the other route is later judged eligible, `Store::recordTwin()`). The five drain warnings had said `reclassify` « la revoit », which releases no vetoed
   row; `Pipeline` alone had the rule (C2 round 5), the symmetric-surface defect again.
 - **COLOCATION HAS ITS OWN FILTER, AND A MENTION IS NOT A COLOCATION (2026-11-30).** `exclude_shared_housing`
   (`Rent/Core/SharedHousing`) replaced three `exclude_patterns` entries that let 8 SeLoger colocations through

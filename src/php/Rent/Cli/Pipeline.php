@@ -672,7 +672,7 @@ final readonly class Pipeline
                 // ANOTHER row's reading and are deliberately NOT cleared — so promising it
                 // unconditionally sent the operator into a closed loop: re-refused and rewritten
                 // every pass, under an instruction saying there is a way out.
-                // The rule lives in `SectionOneGate::remedy()`, which every drain warning reads too.
+                // The rule lives in `SectionOneGate::remedy()`, read by every drain warning that names a remedy.
                 $sectionOneRefused[] = sprintf(
                     '%s — §1 : %s (%s) — %s',
                     $sighting->dedupKey,

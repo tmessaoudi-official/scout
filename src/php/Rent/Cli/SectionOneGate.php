@@ -67,7 +67,7 @@ final readonly class SectionOneGate
      * the drain's five warnings, developer choice 2026-11-30). The surfaces that name none — the
      * rollup filters, the promotion veto, `Pipeline`'s doubt bin — promise nothing, so stay silent. `--reopen` clears the row's own and
      * twin readings and re-judges it. The GROUP and SAME-DWELLING vetoes live on ANOTHER row's
-     * reading and are deliberately never cleared, so naming `--reopen` for them sends the operator
+     * reading, which `--reopen` deliberately leaves in place, so naming it for them sends the operator
      * round a closed loop: re-refused on every pass under an instruction saying there is a way out.
      * The drains said `reclassify` « la revoit » instead, which re-reads UNKNOWN tenures only and so
      * releases no vetoed row at all. A route this list does not name gets the no-promise wording.

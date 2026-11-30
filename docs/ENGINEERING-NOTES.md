@@ -1931,8 +1931,8 @@ row a veto holds, and the live PAP row held by a same-dwelling PLS reading would
 veto lives on another row and is never cleared, so promising it is a closed loop). That rule is now
 `SectionOneGate::remedy()`, with the route names as constants beside `refuses()`, and every surface that names a
 remedy reads it (Pipeline and the five drain warnings; the rollup filters and the promotion veto name none). An
-UNDETERMINED twin names no command: a doubt waits for both routes to be judged together, and offering `--reopen`
-to clear one by hand is a §1 choice nobody made. Measured on the drain's own row shape (LLI, MATCH, unnotified,
+UNDETERMINED twin names no command: a doubt resolves when the other route is later judged eligible
+(`Store::recordTwin()`), and offering `--reopen` to settle one by hand is a §1 choice nobody made. Measured on the drain's own row shape (LLI, MATCH, unnotified,
 PLS twin): `--reopen` clears the twin and sends nothing, and the next drain announces the row. The 5 In'li flats the replay keeps stay stored REJECT, and that costs nothing:
 all 9 colocation-mentioning In'li rows were last sighted between 2026-08-28 and 2026-10-08, so none is still
 published, and a pass re-judges only what it sees (`reclassify` re-reads UNKNOWN tenures only, never these).

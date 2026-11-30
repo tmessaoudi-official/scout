@@ -475,8 +475,8 @@ final class RentScoutDigestTest extends TestCase
      * drain warnings said `scout --domain=rent reclassify` « la revoit », which never releases a row a
      * veto holds. `Pipeline` had already learned the rule (C2 round 5): `--reopen=<clé>` clears the
      * row's OWN and TWIN readings, while a GROUP or SAME-DWELLING veto lives on ANOTHER row's reading
-     * and is never cleared, so that warning must not name `--reopen=` at all. One method now speaks
-     * for every surface: `SectionOneGate::remedy()`.
+     * and `--reopen` leaves it in place, so that warning must not name `--reopen=` at all. Every
+     * surface that names a remedy reads one method, `SectionOneGate::remedy()`.
      */
     private static function assertNamesTheReopen(string $out, string $key, bool $releases): void
     {
@@ -664,10 +664,11 @@ final class RentScoutDigestTest extends TestCase
 
         self::assertSame([], $channel->sent);
         self::assertFalse(Store::open($root . '/state/rent-watch.sqlite3')->wasNotified($key));
-        // A DOUBT clears only when both routes are judged together again; `--reopen` would clear it by
-        // hand, and advertising that is a §1 choice nobody made, so this warning names no command.
+        // A DOUBT resolves when the other route is later judged eligible (`recordTwin()`, pinned by
+        // PipelineRunTest::testADoubtIsClearedWhenTheTwinIsLaterJudgedEligibleTogether). Offering
+        // `--reopen` to settle it by hand is a §1 choice nobody made, so this warning names no command.
         $said = $result['out'] . $result['err'];
-        self::assertStringContainsString('rejugées ensemble', $said, 'it says what releases a doubt');
+        self::assertStringContainsString('soit rejugée éligible', $said, 'it says what resolves a doubt');
         self::assertStringNotContainsString('--reopen=', $said, 'and offers no hand-clearing of a doubt');
         self::assertStringNotContainsString('`scout --domain=rent reclassify` la revoit', $said);
     }
