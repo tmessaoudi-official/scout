@@ -162,6 +162,16 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   new lot, and dead lots are retried on every one, so it warns on each quiet pass and `clearAlerts()` sends a recovery
   at the next burst. Stated cost: a template change in a quiet period warns only once unread lots reach the budget.
   Rent detail hydration has a similar shape and is not covered (`docs/plans/lot-budget-starvation.plan.md`).
+- **A DEAD FEED THAT WENT THROUGH AN OUTAGE READ `ok` FOR MONTHS: A QUIET WINDOW IS NOT A BASELINE OF ZERO (2026-12-14).**
+  Rent leboncoin read nothing from 2026-09-02, then had a five-run IMAP outage on 2026-10-04. A kept outage restarts the
+  empty streak (pinned by `testARealOutageStillBreaksTheEmptyStreak`), and the seven days before the restarted streak held
+  only empty runs, so `rollingMeanBefore()` returned a mean of **0.0**, not null, and the last-productive fallback never
+  ran: 1951 empty runs, health `ok`, no alert. The mean is 0.0 only in that shape (any other run before the streak is
+  productive), so it now takes the same fallback as an empty window. Replayed on copies of all three live stores: exactly
+  four flips, rent and car leboncoin, lacentrale and freelance_informatique, all known dead; the other 18 unchanged.
+  **Stated cost**: on a dead feed, the first two empty runs after a kept outage still read `ok` (the restarted streak is
+  under 3 and a zero mean disables `WARN_DROP`), so each such outage costs one *rétablie* and one *broken* email. Measured
+  on the test's own fixture; reshaping the streak was the alternative, and it would move a pinned rule.
 
 
 ## Moved from CLAUDE.md on 2026-11-30 (instruction budget)

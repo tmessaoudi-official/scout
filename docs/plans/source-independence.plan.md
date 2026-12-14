@@ -10,6 +10,7 @@ maintenance beyond a guided re-subscription.
 ## Decisions Log
 - [2026-12-14 18:15] AGREED: Direction: liveness first (F2, dead-man's switch, alert subscription register), then clean direct sources (CapCar and Aramisauto via sitemap_jsonld, France Travail API); hard rule 4 unchanged, Bien'ici JSON not ruled in (developer choice 2026-12-14).
 - [2026-12-14 18:15] ASSUMED (review): A restatement of hard rule 5, not a new ruling (corrected 2026-12-14, it was first written AGREED): SeLoger, Leboncoin and PAP (403, measured in SOURCES.md) and Figaro Immo (403, measured 2026-12-14) stay on email alerts. LinkedIn's 403 was never measured, and Logic-Immo is not a scout source.
+- [2026-12-14 18:32] ASSUMED (review): F2 fixes the BASELINE only (an all-quiet window behind a kept outage falls back to the last productive count); the stated cost is kept: on a dead feed the first two empty runs after a kept outage still read ok, one retablie + one broken email per such outage — because reshaping the streak would move the rule testARealOutageStillBreaksTheEmptyStreak pins (advisor 3C offered both). Alternative: count empties across a kept outage for the verdict.
 
 ## Formal Plan
 
@@ -37,9 +38,10 @@ maintenance beyond a guided re-subscription.
 
 ### Steps
 
-1. **F2, carried from `audit-2026-11-27` row 2**: an email source whose newest message is older than its stated
-   cadence alarms whatever the 7-day mean says; red test (an outage inside an empty streak), sabotage case,
-   verified on a `VACUUM INTO` copy against rent and car `leboncoin`.
+1. **F2, carried from `audit-2026-11-27` row 2**: a dead feed that went through an outage must stay `BROKEN`.
+   The mechanism turned out to be the BASELINE, not a cadence verdict: a window of only quiet runs behind a kept
+   outage averaged to 0.0 instead of null, so the last-productive fallback never ran. Red test, sabotage case,
+   replay on `VACUUM INTO` copies of all three stores.
 2. **Dead-man's switch (F13)**: the watcher itself going quiet reaches the developer. Its form is a product
    decision (Needs input).
 3. **Alert subscription register**: each portal alert, its criteria, expected cadence and last message, so
@@ -56,7 +58,7 @@ maintenance beyond a guided re-subscription.
 <!-- progress-block v1 -->
 | # | Step | Size | State | Evidence | Files |
 |---|------|------|-------|----------|-------|
-| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | todo | - | src/php/Core/RunStore.php |
+| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | doing | red test `ok — 0 annonces` then green; suite 5992 OK, PHPStan clean, drift-scan 0/0/0, 1132 expressions apply; replay on copies of the 3 stores: 4 flips (rent+car leboncoin, lacentrale, freelance_informatique), 18 unchanged | src/php/Core/RunStore.php |
 | 2 | Dead-man's switch (F13) | M | todo | - | - |
 | 3 | Alert subscription register | M | todo | - | config/rent/sources.json, config/car/sources.json, config/job/sources.json |
 | 4 | Measure the 2026-12-08 polled-source outage (resolver or held robots verdict) and the 30-50 h alert delay | S | todo | - | - |

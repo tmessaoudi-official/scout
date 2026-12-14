@@ -641,13 +641,20 @@ final readonly class RunStore
             $streakStart = \count($observed) - $emptyStreak;
             $baseline = self::rollingMeanBefore($observed, $streakStart);
 
-            if ($baseline === null) {
+            if ($baseline === null || $baseline <= 0.0) {
                 // The rolling window before the streak is EMPTY — the machine was off, or the
                 // source was disabled, for longer than the window. That is "I do not know what
                 // normal looks like", NOT "normal is zero", and letting the two share a branch made
                 // a source that broke after any gap longer than the window report OK forever: ten
                 // consecutive empty runs against a documented 25-listing history, status OK. So
                 // fall back to the last successful run of ANY age.
+                //
+                // A window holding only QUIET runs is the same "unknown" (audit 2026-11-27 F2). It
+                // is reachable only when a kept outage sits right before the streak — any other
+                // run there is productive and makes the mean positive — so it is a dead feed that
+                // went through an outage, and the outage restarted the streak with nothing but
+                // its own silence behind it. Rent leboncoin reported `ok` through 1951 empty runs
+                // that way. A quiet run is not evidence that nothing is normal here.
                 $baseline = self::lastProductiveCount($observed, $streakStart);
             }
 

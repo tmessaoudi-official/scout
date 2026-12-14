@@ -229,6 +229,95 @@ final class RunStoreFailureStreakTest extends TestCase
     }
 
     /**
+     * A DEAD FEED THAT SUFFERS AN OUTAGE MUST STAY BROKEN (audit 2026-11-27 F2, measured live).
+     *
+     * Rent `leboncoin`: last listing 2026-09-02, a five-run IMAP outage on 2026-10-04, then 1951
+     * empty runs reporting `ok` with no alert. The outage is kept (it is a real one) and restarts the
+     * empty streak, as `testARealOutageStillBreaksTheEmptyStreak` requires; but the seven days before
+     * the restarted streak held only EMPTY successful runs, so the baseline came back as a mean of
+     * 0.0 — "normal is zero" — rather than as null, and the last-productive fallback never ran.
+     *
+     * Explicit timestamps: the productive runs must sit OUTSIDE the window, which the 15-minute
+     * cadence of `seed()` cannot reach without hundreds of rows.
+     */
+    public function testADeadFeedStaysBrokenAcrossAnOutage(): void
+    {
+        $now = strtotime('2026-10-20T09:00:00Z');
+        $this->seedAt('leboncoin', $this->deadFeedThroughAnOutage($now, 3), $now);
+
+        $health = $this->store->runs()->health('leboncoin', gmdate('Y-m-d\TH:i:s\Z', $now));
+
+        self::assertSame(SourceStatus::BROKEN, $health->status, 'a dead feed reported ' . $health->status->value . ' — ' . $health->detail);
+        self::assertStringContainsString('3.0', $health->detail, 'the baseline is the last PRODUCTIVE run, not the quiet window before the outage');
+        self::assertSame(3, $health->consecutiveEmptyRuns, 'the outage still restarts the streak; only the baseline changes');
+    }
+
+    /**
+     * THE COUNTERWEIGHT: the same shape on a source that NEVER produced. There is no productive run
+     * to fall back on, so this must not become BROKEN — it is the wrong-field-map shape, and
+     * `NEVER_PRODUCED` owns it.
+     */
+    public function testANeverProducedSourceIsNotMadeBrokenByAnOutage(): void
+    {
+        $now = strtotime('2026-10-20T09:00:00Z');
+        $runs = array_map(
+            static fn (array $run): array => [0, $run[1], $run[2]],
+            $this->deadFeedThroughAnOutage($now, 3),
+        );
+        $this->seedAt('leboncoin', $runs, $now);
+
+        $health = $this->store->runs()->health('leboncoin', gmdate('Y-m-d\TH:i:s\Z', $now));
+
+        self::assertSame(SourceStatus::NEVER_PRODUCED, $health->status, $health->detail);
+    }
+
+    /**
+     * Three productive runs 20 days before `$now`, empty runs every six hours up to an outage of
+     * three failures a day before `$now`, then `$after` empty runs. Every run in the seven days
+     * before the post-outage streak is empty or failed.
+     *
+     * @return list<array{int, bool, int}> [itemCount, ok, epoch], oldest first
+     */
+    private function deadFeedThroughAnOutage(int $now, int $after): array
+    {
+        $runs = [];
+        $start = $now - 20 * 86400;
+
+        for ($i = 0; $i < 3; ++$i) {
+            $runs[] = [3, true, $start + $i * 900];
+        }
+
+        for ($at = $start + 6 * 3600; $at < $now - 86400; $at += 6 * 3600) {
+            $runs[] = [0, true, $at];
+        }
+
+        for ($i = 0; $i < 3; ++$i) {
+            $runs[] = [0, false, $now - 86400 + $i * 900];
+        }
+
+        for ($i = $after; $i >= 1; --$i) {
+            $runs[] = [0, true, $now - ($i - 1) * 900];
+        }
+
+        return $runs;
+    }
+
+    /** @param list<array{int, bool, int}> $runs [itemCount, ok, epoch], oldest first */
+    private function seedAt(string $source, array $runs, int $now): void
+    {
+        foreach ($runs as [$count, $ok, $at]) {
+            self::assertLessThanOrEqual($now, $at, 'a fixture run stamped after now would be filtered as skew');
+            $this->store->recordRun(
+                $source,
+                $count,
+                $ok,
+                $ok ? null : 'leboncoin: the IMAP connection timed out',
+                gmdate('Y-m-d\TH:i:s\Z', $at),
+            );
+        }
+    }
+
+    /**
      * THE BASELINE IS MEASURED FROM THE RUN IMMEDIATELY BEFORE THE STREAK, and a tolerated failure
      * must not shift that index.
      *

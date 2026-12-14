@@ -867,6 +867,13 @@ run_sabotage "seen_epoch backfilled to zero (every stored listing reads as older
 # it and `trailingEmptyRuns()` absorbs the quiet run INTO the streak instead. The two tests named
 # for this guarantee both used a single failure, so both were green under the mutation.
 # `StoreTest::testAQuietRunBehindARetainedOutageDoesNotZeroTheBaseline` is the reaching fixture.
+# Audit 2026-11-27 F2: a window of QUIET runs behind a kept outage averaged to 0.0, which is not
+# null, so the fallback never ran and rent leboncoin read `ok` through 1951 empty runs. Mutates the
+# consequence (the 0.0 arm), not the call; `testADeadFeedStaysBrokenAcrossAnOutage` must redden.
+run_sabotage "a quiet window behind an outage is a baseline of zero again (a dead feed reads ok)" \
+  src/php/Core/RunStore.php \
+  's%if ($baseline === null || $baseline <= 0.0) {%if ($baseline === null) {%'
+
 run_sabotage "baseline falls back to the last SUCCESSFUL run again (one quiet day zeroes it)" \
   src/php/Core/RunStore.php \
   "s%&& (int) \$runs\[\$i\]\['item_count'\] > 0%%"
