@@ -58,7 +58,7 @@ maintenance beyond a guided re-subscription.
 <!-- progress-block v1 -->
 | # | Step | Size | State | Evidence | Files |
 |---|------|------|-------|----------|-------|
-| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | done | bb51dc5: red test (`ok — 0 annonces`) then green; suite 5992 OK, PHPStan clean, drift-scan 0/0/0, 1132 expressions apply; ledger case detected, reddening only testADeadFeedStaysBrokenAcrossAnOutage (filtered run 3/3, PARTIAL); replay on copies of the 3 stores: 4 flips, 18 unchanged; redeployed, verify-deploy OK, CI 49351412434 success; first deployed pass alerted broken on rent+car leboncoin, lacentrale, freelance_informatique | src/php/Core/RunStore.php |
+| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | done | bb51dc5: red test (`ok — 0 annonces`) then green; suite 5992 OK, PHPStan clean, drift-scan 0/0/0, 1132 expressions apply; ledger case detected, reddening only testADeadFeedStaysBrokenAcrossAnOutage (filtered run 3/3, PARTIAL); replay on copies of the 3 stores: 4 flips, 18 unchanged; redeployed, verify-deploy OK, CI 49351412434 success; first deployed pass alerted broken on rent+car leboncoin, lacentrale, freelance_informatique; 5 neighbouring baseline/window/fallback cases re-run after the fix, 5/5 detected (PARTIAL; the full ledger is uncertified until the nightly); CI bb51dc5, 556a43f, a5d0aa1 success | src/php/Core/RunStore.php |
 | 2 | Dead-man's switch (F13) | M | todo | - | - |
 | 3 | Alert subscription register | M | todo | - | config/rent/sources.json, config/car/sources.json, config/job/sources.json |
 | 4 | Measure the 2026-12-08 polled-source outage (resolver or held robots verdict) and the 30-50 h alert delay | S | todo | - | - |
@@ -69,6 +69,10 @@ maintenance beyond a guided re-subscription.
 ### Blocked
 - Step 7 waits on the developer's francetravail.io application (client id and secret go in `.env`).
 ### Needs input
+- Since bb51dc5 five feeds report `broken` and re-alert until fixed (rent every 24 h, car and job every 12 h; about
+  nine mails a day). The developer's: recreate the **rent and car Leboncoin** alerts (no message since 2026-08-26 /
+  2026-09-08); check the **La Centrale** subscription (last message 2026-11-24, and its parser is audit F3); check
+  **HelloWork** and **freelance-informatique** (audit F4).
 - Step 2: how the dead-man's switch reaches the developer.
 - Steps 5 and 6: reading CapCar's and Aramisauto's terms of use decides the `legal_risk` flag.
 ### Needs research
