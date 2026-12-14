@@ -58,7 +58,7 @@ maintenance beyond a guided re-subscription.
 <!-- progress-block v1 -->
 | # | Step | Size | State | Evidence | Files |
 |---|------|------|-------|----------|-------|
-| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | doing | red test `ok — 0 annonces` then green; suite 5992 OK, PHPStan clean, drift-scan 0/0/0, 1132 expressions apply; replay on copies of the 3 stores: 4 flips (rent+car leboncoin, lacentrale, freelance_informatique), 18 unchanged | src/php/Core/RunStore.php |
+| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | done | bb51dc5: red test (`ok — 0 annonces`) then green; suite 5992 OK, PHPStan clean, drift-scan 0/0/0, 1132 expressions apply; ledger case detected, reddening only testADeadFeedStaysBrokenAcrossAnOutage (filtered run 3/3, PARTIAL); replay on copies of the 3 stores: 4 flips, 18 unchanged; redeployed, verify-deploy OK, CI 49351412434 success; first deployed pass alerted broken on rent+car leboncoin, lacentrale, freelance_informatique | src/php/Core/RunStore.php |
 | 2 | Dead-man's switch (F13) | M | todo | - | - |
 | 3 | Alert subscription register | M | todo | - | config/rent/sources.json, config/car/sources.json, config/job/sources.json |
 | 4 | Measure the 2026-12-08 polled-source outage (resolver or held robots verdict) and the 30-50 h alert delay | S | todo | - | - |
