@@ -861,7 +861,8 @@ run_sabotage "seen_epoch backfilled to zero (every stored listing reads as older
   's%$epoch = self::epoch((string) $row\[.last_seen_at.\]);%$epoch = 0;%'
 
 # UNDETECTED until 2026-09-09, and the expression was never the problem — no test reached the
-# guard. `lastProductiveCount()` runs only when `rollingMeanBefore()` returns null, and the walk it
+# guard. `lastProductiveCount()` runs only when `rollingMeanBefore()` returns null (or, since F2 on
+# 2026-12-14, a mean of 0.0 behind a kept outage), and the walk it
 # then makes can only meet a successful-but-EMPTY run when a failure episode AT
 # `EMPTY_RUNS_BEFORE_BROKEN` sits between that run and the streak: shorter, `observedRuns()` drops
 # it and `trailingEmptyRuns()` absorbs the quiet run INTO the streak instead. The two tests named
