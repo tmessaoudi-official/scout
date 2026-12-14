@@ -1,0 +1,72 @@
+# source-independence Plan
+
+Developer request 2026-12-14: *"can we make everything independent of me setting alarms ! how can we make
+everything really take from the source and not from the alerts in my emails !"* The answer given that day
+(research only, no code): the 403 portals (SeLoger, Leboncoin, PAP, Logic-Immo, Figaro Immo, LinkedIn) have no
+honest direct route (hard rule 5), so the reachable goal is **independence from the developer noticing**: no feed
+dies silently, no feed is capped by a portal's sample where a clean direct route exists, and nothing needs hand
+maintenance beyond a guided re-subscription.
+
+## Decisions Log
+- [2026-12-14 18:15] AGREED: Direction: liveness first (F2, dead-man's switch, alert subscription register), then clean direct sources (CapCar and Aramisauto via sitemap_jsonld, France Travail API); hard rule 4 unchanged, Bien'ici JSON not ruled in (developer choice 2026-12-14).
+- [2026-12-14 18:15] AGREED: The 403 portals (SeLoger, Leboncoin, PAP, Logic-Immo, Figaro Immo, LinkedIn) stay on email alerts: no direct route without what hard rule 5 forbids (developer choice 2026-12-14).
+
+## Formal Plan
+
+### Evidence measured 2026-12-14 (read-only, live stores and one polite GET per site)
+
+- Rent `leboncoin` last produced 2026-09-02, car `leboncoin` 2026-09-15, both `ok` with no `source_alerts` row;
+  `lacentrale` last non-empty 2026-10-08, `hellowork` 2026-10-08 (`broken` 2026-12-14), `freelance_informatique`
+  2026-10-07. [Verified: `source_runs` / `source_alerts`, opened `mode=ro`]
+- All six polled sources failed every pass 2026-12-08 16:15 → 2026-12-11 07:42 on a live DNS lookup of their own
+  host (2–5 s per failure), while `imap.gmail.com` resolved; `broken` was recorded 2026-12-10 18:15, ~50 h after
+  onset. Cause unmeasured. [Verified: errors and `duration_ms`; Unverified: why only those hosts]
+- CapCar: `sitemap/products.xml` lists 1000 lot URLs (lastmod 2026-12-14; 1000 may be a cap); a lot page carries
+  JSON-LD `Car` + `Offer` (price, mileage, first registration, engine); no postcode seen. robots allows.
+- Aramisauto: `sitemap-product.xml` lists 3086 vehicles; a lot page carries JSON-LD `["Car","Product"]` + `Offer`.
+  `Robots::parse` allows the lot and sitemap paths and refuses the `/alertes/` and `cmpid` controls.
+- France Travail "Offres d'emploi v2": the search path answers 401 unauthenticated (OAuth client credentials,
+  free registration on francetravail.io). [Inferred: the path was typed, not read from the docs]
+- Free-Work robots is `Disallow: /` for `*`: its email digest stays. Spoticar answers 403. encheres-domaine's
+  robots is served as HTML (fails closed).
+
+### Steps
+
+1. **F2, carried from `audit-2026-11-27` row 2**: an email source whose newest message is older than its stated
+   cadence alarms whatever the 7-day mean says; red test (an outage inside an empty streak), sabotage case,
+   verified on a `VACUUM INTO` copy against rent and car `leboncoin`.
+2. **Dead-man's switch (F13)**: the watcher itself going quiet reaches the developer. Its form is a product
+   decision (Needs input).
+3. **Alert subscription register**: each portal alert, its criteria, expected cadence and last message, so
+   `doctor` and the heartbeat name the one alert to recreate.
+4. **The 2026-12-08 outage**: measure why only the polled hosts failed to resolve, and why `broken` took ~50 h.
+5. **CapCar direct** via the existing `sitemap_jsonld` kind (`/add-source`): measure the 1000 cap, postcode,
+   fixture from a real payload, terms read for the `legal_risk` flag; decide whether the email route stays.
+6. **Aramisauto**, a new car source by the same route.
+7. **France Travail API** for the job domain, after the developer registers an application; a new adapter kind
+   (OAuth token + JSON search), not config-only.
+
+## Status
+<!-- progress-block v1 -->
+| # | Step | Size | State | Evidence | Files |
+|---|------|------|-------|----------|-------|
+| 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | todo | - | src/php/Core/RunStore.php |
+| 2 | Dead-man's switch (F13) | M | todo | - | - |
+| 3 | Alert subscription register | M | todo | - | config/rent/sources.json, config/car/sources.json, config/job/sources.json |
+| 4 | Measure the 2026-12-08 polled-host outage and the 50 h alert delay | S | todo | - | - |
+| 5 | CapCar via sitemap_jsonld | M | todo | - | config/car/sources.json, src/php/Car/SitemapVehicleSource.php |
+| 6 | Aramisauto via sitemap_jsonld | M | todo | - | config/car/sources.json |
+| 7 | France Travail Offres d'emploi v2 | L | blocked | developer registration | src/php/Job/, config/job/sources.json |
+<!-- /progress-block -->
+### Blocked
+- Step 7 waits on the developer's francetravail.io application (client id and secret go in `.env`).
+### Needs input
+- Step 2: how the dead-man's switch reaches the developer.
+- Steps 5 and 6: reading CapCar's and Aramisauto's terms of use decides the `legal_risk` flag.
+### Needs research
+- Step 4's cause.
+### Fragile
+- A direct source breaks on markup or robots changes where an alert does not: every new direct source keeps
+  pattern-miss counting and its health baseline (hard rule 2).
+### Known issues
+- The 403 portals stay email-only by hard rule 5; this plan does not change that.
