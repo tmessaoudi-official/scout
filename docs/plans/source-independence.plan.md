@@ -9,7 +9,7 @@ maintenance beyond a guided re-subscription.
 
 ## Decisions Log
 - [2026-12-14 18:15] AGREED: Direction: liveness first (F2, dead-man's switch, alert subscription register), then clean direct sources (CapCar and Aramisauto via sitemap_jsonld, France Travail API); hard rule 4 unchanged, Bien'ici JSON not ruled in (developer choice 2026-12-14).
-- [2026-12-14 18:15] AGREED: The 403 portals (SeLoger, Leboncoin, PAP, Logic-Immo, Figaro Immo, LinkedIn) stay on email alerts: no direct route without what hard rule 5 forbids (developer choice 2026-12-14).
+- [2026-12-14 18:15] ASSUMED (review): A restatement of hard rule 5, not a new ruling (corrected 2026-12-14, it was first written AGREED): SeLoger, Leboncoin and PAP (403, measured in SOURCES.md) and Figaro Immo (403, measured 2026-12-14) stay on email alerts. LinkedIn's 403 was never measured, and Logic-Immo is not a scout source.
 
 ## Formal Plan
 
@@ -18,9 +18,14 @@ maintenance beyond a guided re-subscription.
 - Rent `leboncoin` last produced 2026-09-02, car `leboncoin` 2026-09-15, both `ok` with no `source_alerts` row;
   `lacentrale` last non-empty 2026-10-08, `hellowork` 2026-10-08 (`broken` 2026-12-14), `freelance_informatique`
   2026-10-07. [Verified: `source_runs` / `source_alerts`, opened `mode=ro`]
-- All six polled sources failed every pass 2026-12-08 16:15 → 2026-12-11 07:42 on a live DNS lookup of their own
-  host (2–5 s per failure), while `imap.gmail.com` resolved; `broken` was recorded 2026-12-10 18:15, ~50 h after
-  onset. Cause unmeasured. [Verified: errors and `duration_ms`; Unverified: why only those hosts]
+- All six polled sources failed every pass 2026-12-08 16:15 → 2026-12-11 07:42 while the IMAP sources kept
+  reading; `broken` was recorded 2026-12-10 18:15 (rent) and 2026-12-10 22:29 / 2026-12-11 06:33 (alcopa /
+  autohero), 30–50 h after onset. Rent: 195 failures each, every one `Could not resolve host` at the robots
+  fetch, ~110 of 195 under 100 ms, the rest up to 5 s. Car: 247 of 248 autohero and alcopa failures under
+  100 ms and NOT resolve errors (`refusé par robots.txt`, a search-URL error). [Verified: windowed query on
+  both stores] **Cause Unverified**, two readings: the host's resolver failing for those domains, or scout
+  holding a fail-closed robots verdict longer than one pass (the car messages fit this one). If one short
+  DNS blip was held for 63 h, it is a scout defect.
 - CapCar: `sitemap/products.xml` lists 1000 lot URLs (lastmod 2026-12-14; 1000 may be a cap); a lot page carries
   JSON-LD `Car` + `Offer` (price, mileage, first registration, engine); no postcode seen. robots allows.
 - Aramisauto: `sitemap-product.xml` lists 3086 vehicles; a lot page carries JSON-LD `["Car","Product"]` + `Offer`.
@@ -39,7 +44,8 @@ maintenance beyond a guided re-subscription.
    decision (Needs input).
 3. **Alert subscription register**: each portal alert, its criteria, expected cadence and last message, so
    `doctor` and the heartbeat name the one alert to recreate.
-4. **The 2026-12-08 outage**: measure why only the polled hosts failed to resolve, and why `broken` took ~50 h.
+4. **The 2026-12-08 outage**: measure whether it was the host's resolver or a fail-closed robots verdict scout
+   held across passes, and why `broken` took 30–50 h. Moves ahead of step 3 if it proves to be scout's.
 5. **CapCar direct** via the existing `sitemap_jsonld` kind (`/add-source`): measure the 1000 cap, postcode,
    fixture from a real payload, terms read for the `legal_risk` flag; decide whether the email route stays.
 6. **Aramisauto**, a new car source by the same route.
@@ -53,7 +59,7 @@ maintenance beyond a guided re-subscription.
 | 1 | F2 email-feed liveness (audit-2026-11-27 row 2) | M | todo | - | src/php/Core/RunStore.php |
 | 2 | Dead-man's switch (F13) | M | todo | - | - |
 | 3 | Alert subscription register | M | todo | - | config/rent/sources.json, config/car/sources.json, config/job/sources.json |
-| 4 | Measure the 2026-12-08 polled-host outage and the 50 h alert delay | S | todo | - | - |
+| 4 | Measure the 2026-12-08 polled-source outage (resolver or held robots verdict) and the 30-50 h alert delay | S | todo | - | - |
 | 5 | CapCar via sitemap_jsonld | M | todo | - | config/car/sources.json, src/php/Car/SitemapVehicleSource.php |
 | 6 | Aramisauto via sitemap_jsonld | M | todo | - | config/car/sources.json |
 | 7 | France Travail Offres d'emploi v2 | L | blocked | developer registration | src/php/Job/, config/job/sources.json |
