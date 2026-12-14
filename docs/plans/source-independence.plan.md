@@ -10,7 +10,7 @@ maintenance beyond a guided re-subscription.
 ## Decisions Log
 - [2026-12-14 18:15] AGREED: Direction: liveness first (F2, dead-man's switch, alert subscription register), then clean direct sources (CapCar and Aramisauto via sitemap_jsonld, France Travail API); hard rule 4 unchanged, Bien'ici JSON not ruled in (developer choice 2026-12-14).
 - [2026-12-14 18:15] ASSUMED (review): A restatement of hard rule 5, not a new ruling (corrected 2026-12-14, it was first written AGREED): SeLoger, Leboncoin and PAP (403, measured in SOURCES.md) and Figaro Immo (403, measured 2026-12-14) stay on email alerts. LinkedIn's 403 was never measured, and Logic-Immo is not a scout source.
-- [2026-12-14 18:32] ASSUMED (review): F2 fixes the BASELINE only (an all-quiet window behind a kept outage falls back to the last productive count); the stated cost is kept: on a dead feed the first two empty runs after a kept outage still read ok, one retablie + one broken email per such outage — because reshaping the streak would move the rule testARealOutageStillBreaksTheEmptyStreak pins (advisor 3C offered both). Alternative: count empties across a kept outage for the verdict.
+- [2026-12-14 18:32] ASSUMED (review): F2 fixes the BASELINE only (an all-quiet window behind a kept outage falls back to the last productive count); the stated cost is kept: on a dead feed the first two empty runs after a kept outage still read ok, one retablie + one broken email per such outage PER DEAD FEED (corrected 2026-12-14 after counting: kept outages hit the dead feeds on ~5 days from 2026-10-04 to 2026-12-02, ~one every two weeks, several feeds at once) — because reshaping the streak would move the rule testARealOutageStillBreaksTheEmptyStreak pins (advisor 3C offered both). Alternative: count empties across a kept outage for the verdict.
 
 ## Formal Plan
 
@@ -77,4 +77,6 @@ maintenance beyond a guided re-subscription.
 - A direct source breaks on markup or robots changes where an alert does not: every new direct source keeps
   pattern-miss counting and its health baseline (hard rule 2).
 ### Known issues
+- Step 1's flap: about every two weeks a mailbox-wide outage of 3+ runs sends a *rétablie* then a *broken* for each
+  dead feed. The fix that removes it counts empty runs across a kept outage for the verdict; deferred, not scheduled.
 - The 403 portals stay email-only by hard rule 5; this plan does not change that.

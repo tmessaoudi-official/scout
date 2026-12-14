@@ -170,8 +170,11 @@ Moved verbatim from CLAUDE.md § "Gotchas & pitfalls" on 2026-09-28 (review-reme
   productive), so it now takes the same fallback as an empty window. Replayed on copies of all three live stores: exactly
   four flips, rent and car leboncoin, lacentrale and freelance_informatique, all known dead; the other 18 unchanged.
   **Stated cost**: on a dead feed, the first two empty runs after a kept outage still read `ok` (the restarted streak is
-  under 3 and a zero mean disables `WARN_DROP`), so each such outage costs one *rétablie* and one *broken* email. Measured
-  on the test's own fixture; reshaping the streak was the alternative, and it would move a pinned rule.
+  under 3 and a zero mean disables `WARN_DROP`), so each such outage costs one *rétablie* and one *broken* email PER DEAD FEED. Measured on the test's own fixture;
+  the rate, counted on the live stores 2026-12-14: kept outages on the dead feeds fell on about five days between
+  2026-10-04 and 2026-12-02 (lacentrale 3, freelance_informatique 3, rent leboncoin 2, car leboncoin 1, hellowork 1),
+  mostly the same days because the email feeds share one mailbox — roughly one every two weeks, each hitting several
+  dead feeds at once. Reshaping the streak was the alternative, and it would move a pinned rule.
 
 
 ## Moved from CLAUDE.md on 2026-11-30 (instruction budget)
